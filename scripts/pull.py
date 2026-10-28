@@ -43,6 +43,7 @@ def main() -> None:
     parser.add_argument("--venue", choices=["kalshi", "polymarket"], required=True)
     parser.add_argument("--pairs-only", action="store_true")
     parser.add_argument("--max-pages", type=int, default=300, help="trade pages (1000 rows) per market")
+    parser.add_argument("--workers", type=int, default=None, help="parallel workers (prices 6, trades 2)")
     args = parser.parse_args()
 
     def log(msg: str) -> None:
@@ -50,9 +51,9 @@ def main() -> None:
 
     markets = ordered_markets(args.venue, args.pairs_only)
     if args.dataset == "prices":
-        pull.run_prices(args.venue, markets, log=log)
+        pull.run_prices(args.venue, markets, workers=args.workers or 6, log=log)
     else:
-        pull.run_trades(args.venue, markets, args.max_pages, log=log)
+        pull.run_trades(args.venue, markets, args.max_pages, workers=args.workers or 2, log=log)
     log("done")
 
 

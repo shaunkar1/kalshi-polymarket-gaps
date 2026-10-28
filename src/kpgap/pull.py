@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -35,16 +37,18 @@ class Checkpoint:
     def __init__(self, dataset: str, venue: str):
         self.path = STATE / f"{dataset}_{venue}.json"
         self.data: dict[str, dict] = json.loads(self.path.read_text()) if self.path.exists() else {}
+        self._lock = threading.Lock()
 
     def get(self, market_id: str) -> dict:
         return self.data.get(market_id, {})
 
     def set(self, market_id: str, **fields: Any) -> None:
-        self.data[market_id] = {**self.data.get(market_id, {}), **fields}
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.data))
-        tmp.replace(self.path)
+        with self._lock:
+            self.data[market_id] = {**self.data.get(market_id, {}), **fields}
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.data))
+            tmp.replace(self.path)
 
     def needs_pull(self, market_id: str, is_open: bool, refresh_hours: float) -> bool:
         entry = self.get(market_id)
@@ -128,24 +132,46 @@ def pull_pm_prices(pm: Polymarket, m: pd.Series) -> pd.DataFrame:
     return schema.frame(rows, schema.PRICES_1M)
 
 
-def run_prices(venue: str, markets: pd.DataFrame, refresh_hours: float = 12, log: Callable = print) -> None:
+def _client(venue: str, workers: int) -> Kalshi | Polymarket:
+    """Per-worker client; spacing scales with worker count to keep the total request rate fixed
+    (~12/s on Kalshi, ~20/s on Polymarket, both well under the published limits)."""
+    return Kalshi(min_interval=workers / 12) if venue == "kalshi" else Polymarket(min_interval=workers / 20)
+
+
+def _run_parallel(todo: list, work: Callable[[Any, Any], None], venue: str, workers: int) -> None:
+    local = threading.local()
+
+    def task(m: Any) -> None:
+        if not hasattr(local, "client"):
+            local.client = _client(venue, workers)
+        work(local.client, m)
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(task, todo))
+
+
+def run_prices(venue: str, markets: pd.DataFrame, refresh_hours: float = 12, workers: int = 6, log: Callable = print) -> None:
     ckpt = Checkpoint("prices_1m", venue)
-    client = Kalshi(min_interval=0.1) if venue == "kalshi" else Polymarket(min_interval=0.07)
     fetch = pull_kalshi_prices if venue == "kalshi" else pull_pm_prices
     todo = [m for m in markets.itertuples() if ckpt.needs_pull(m.market_id, m.status == "open", refresh_hours)]
-    log(f"{venue} prices: {len(todo)} of {len(markets)} markets to pull")
-    for i, m in enumerate(todo, 1):
+    log(f"{venue} prices: {len(todo)} of {len(markets)} markets to pull with {workers} workers")
+    counter = iter(range(1, len(todo) + 1))
+
+    def work(client: Any, m: Any) -> None:
         started = time.monotonic()
         try:
             df = fetch(client, pd.Series(m._asdict()))
         except Exception as err:  # record and move on; the next run retries it
             ckpt.set(m.market_id, status="error", error=f"{type(err).__name__}: {str(err)[:200]}")
-            log(f"  [{i}/{len(todo)}] {m.market_id} ERROR {type(err).__name__}: {str(err)[:120]}")
-            continue
+            log(f"  {m.market_id} ERROR {type(err).__name__}: {str(err)[:120]}")
+            return
         schema.write(df, LAKE / "prices_1m" / venue / f"{safe(m.market_id)}.parquet", schema.PRICES_1M)
         ckpt.set(m.market_id, status="done", rows=len(df), pulled_at=datetime.now(timezone.utc).isoformat())
-        if i % 25 == 0 or time.monotonic() - started > 30:
+        i = next(counter)
+        if i % 25 == 0 or time.monotonic() - started > 60:
             log(f"  [{i}/{len(todo)}] {m.market_id}: {len(df)} rows ({time.monotonic() - started:.0f}s)")
+
+    _run_parallel(todo, work, venue, workers)
 
 
 # --- trades ------------------------------------------------------------------
@@ -183,20 +209,24 @@ def pm_trade_rows(market_id: str, yes_token: str, trades: list[dict]) -> list[di
     return rows
 
 
-def run_trades(venue: str, markets: pd.DataFrame, max_pages: int, refresh_hours: float = 24, log: Callable = print) -> None:
+def run_trades(venue: str, markets: pd.DataFrame, max_pages: int, refresh_hours: float = 24, workers: int = 2,
+               log: Callable = print) -> None:
     """Pages newest-first; each block of pages becomes one part file, and the cursor is checkpointed."""
     ckpt = Checkpoint("trades", venue)
-    client = Kalshi(min_interval=0.1) if venue == "kalshi" else Polymarket(min_interval=0.05)
     todo = [m for m in markets.itertuples() if ckpt.needs_pull(m.market_id, m.status == "open", refresh_hours)]
-    log(f"{venue} trades: {len(todo)} of {len(markets)} markets to pull")
-    for i, m in enumerate(todo, 1):
+    log(f"{venue} trades: {len(todo)} of {len(markets)} markets to pull with {workers} workers")
+    counter = iter(range(1, len(todo) + 1))
+
+    def work(client: Any, m: Any) -> None:
         out_dir = LAKE / "trades" / venue / safe(m.market_id)
         try:
             n = _pull_trades_market(venue, client, m, ckpt, out_dir, max_pages)
-            log(f"  [{i}/{len(todo)}] {m.market_id}: {n} trades")
+            log(f"  [{next(counter)}/{len(todo)}] {m.market_id}: {n} trades")
         except Exception as err:
             ckpt.set(m.market_id, status="error", error=f"{type(err).__name__}: {str(err)[:200]}")
-            log(f"  [{i}/{len(todo)}] {m.market_id} ERROR {type(err).__name__}: {str(err)[:120]}")
+            log(f"  {m.market_id} ERROR {type(err).__name__}: {str(err)[:120]}")
+
+    _run_parallel(todo, work, venue, workers)
 
 
 def _pull_trades_market(venue: str, client: Any, m: Any, ckpt: Checkpoint, out_dir: Path, max_pages: int) -> int:
