@@ -37,6 +37,12 @@ class JsonClient:
         self._last_request = 0.0
 
     def get(self, path: str, params: dict[str, Any] | None = None) -> Any:
+        return self._request("GET", path, params=params)
+
+    def post(self, path: str, body: Any) -> Any:
+        return self._request("POST", path, body=body)
+
+    def _request(self, method: str, path: str, params: dict[str, Any] | None = None, body: Any = None) -> Any:
         url = f"{self.base_url}/{path.lstrip('/')}"
         params = {k: v for k, v in (params or {}).items() if v is not None}
         for attempt in range(self.max_retries + 1):
@@ -44,7 +50,13 @@ class JsonClient:
             if wait > 0:
                 time.sleep(wait)
             self._last_request = time.monotonic()
-            resp = self.session.get(url, params=params, timeout=self.timeout)
+            try:
+                resp = self.session.request(method, url, params=params, json=body, timeout=self.timeout)
+            except (requests.ConnectionError, requests.Timeout):
+                if attempt == self.max_retries:
+                    raise
+                time.sleep(2**attempt)
+                continue
             retryable = resp.status_code == 429 or resp.status_code >= 500
             if not retryable or attempt == self.max_retries:
                 break
