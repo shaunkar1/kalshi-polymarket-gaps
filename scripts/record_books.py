@@ -65,6 +65,8 @@ def main() -> None:
     PID_FILE.parent.mkdir(parents=True, exist_ok=True)
     PID_FILE.write_text(str(os.getpid()))
     k, pm = Kalshi(min_interval=0.2), Polymarket(min_interval=0.2)
+    for client in (k.http, pm.clob):  # fail fast so one hung request can't stall the snapshot loop
+        client.timeout, client.max_retries = 15.0, 3
     buffer: dict[str, list[dict]] = {"kalshi": [], "polymarket": []}
 
     def stop(*_):

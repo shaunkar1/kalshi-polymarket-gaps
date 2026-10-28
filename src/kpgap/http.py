@@ -25,7 +25,7 @@ class JsonClient:
         self,
         base_url: str,
         min_interval: float = 0.1,
-        max_retries: int = 5,
+        max_retries: int = 8,
         timeout: float = 30.0,
     ):
         self.base_url = base_url.rstrip("/")
@@ -55,13 +55,13 @@ class JsonClient:
             except (requests.ConnectionError, requests.Timeout):
                 if attempt == self.max_retries:
                     raise
-                time.sleep(2**attempt)
+                time.sleep(min(2**attempt, 30))
                 continue
             retryable = resp.status_code == 429 or resp.status_code >= 500
             if not retryable or attempt == self.max_retries:
                 break
             retry_after = resp.headers.get("Retry-After", "")
-            time.sleep(float(retry_after) if retry_after.isdigit() else 2**attempt)
+            time.sleep(float(retry_after) if retry_after.isdigit() else min(2**attempt, 30))
         if not resp.ok:
             raise ApiError(resp.status_code, resp.url, resp.text)
         return resp.json()
