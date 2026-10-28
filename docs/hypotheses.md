@@ -44,7 +44,8 @@ The effect also has to be big enough to matter: pairs with R ≥ 2 should show a
 **Claim.** Cross-venue pricing gets more efficient as the venues mature, and within each market as its resolution approaches.
 
 **Measure.** Use a normalized gap, `g_mid / sqrt(P(1−P))`, where P is the average of the two mids. Near 0 or 1 every gap shrinks for purely mechanical reasons, and dividing by `sqrt(P(1−P))` removes that effect. Then fit:
-1. **Calendar trend.** The pair-day mean of the normalized gap, regressed on calendar months since 2024-01, with pair fixed effects.
+1. **Calendar trend.** The pair-day mean of the normalized gap, regressed on calendar months since 2024-01. Controls are time-to-resolution bucket dummies and category (or family) dummies.
+   - *Correction, 2026-10-28:* the first version of this spec used pair fixed effects. Within a pair, though, calendar time and time-to-resolution move together, so pair fixed effects would mix the two parts of H3. The trend is therefore identified across pairs.
 2. **Time to resolution.** The same quantity, regressed on dummies for days-to-resolution buckets (>30, 7–30, 1–7, <1), with pair fixed effects.
 
 **Success criterion.**

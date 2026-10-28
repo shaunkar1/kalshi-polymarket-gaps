@@ -127,7 +127,7 @@ def main() -> None:
         })
         stats.append(s)
         days.append(daily_rows(df, pd.Series(pair._asdict())).assign(liquid=liquid))
-        if liquid:
+        if liquid and pair.label == "equivalent":  # subset gaps are one-sided, so keep them out of the CDF
             hist[pair.category] += np.histogram(df.gap_mid.abs().clip(upper=0.4999), GAP_BINS)[0]
 
     RESULTS.mkdir(parents=True, exist_ok=True)
@@ -245,7 +245,7 @@ def make_figures(stats: pd.DataFrame, days: pd.DataFrame, eps: pd.DataFrame, his
             i = np.searchsorted(centers, 2.25)  # curves are well separated here
             ax.annotate(c, (centers[i], 1 - cdf[i]), xytext=(5, 3), textcoords="offset points", color=INK2, fontsize=9)
     ax.set(xlim=(0, 15), ylim=(0, 1), xlabel="|Polymarket mid − Kalshi mid| (¢)", ylabel="share of pair-minutes above x")
-    ax.set_title("How often the venues' midpoints differ by more than x (liquid pairs)")
+    ax.set_title("How often the venues' midpoints differ by more than x (liquid equivalent pairs)")
     ax.legend(loc="upper right")
     fig.tight_layout(); fig.savefig(FIGS / "fig1_gap_exceedance.png", dpi=160); plt.close(fig)
 
