@@ -53,7 +53,7 @@ The main sample is *liquid* pairs: Kalshi volume of at least 25k contracts and P
 - **Polymarket's 1-minute history uses a legacy route** that Polymarket says the newer Data API "replaces". It could be retired, which is why we pulled it now.
 - **Kalshi omits inactive minutes.** The 60-minute staleness cap may drop quiet but valid quotes.
 - **Incomplete pulls.**
-  - The remaining Kalshi markets are long-lived open 2026 races, which need about 200 requests each.
+  - The remaining Kalshi markets are mostly long-lived open 2026 races, which need about 200 requests each. They are now pulling on the VM (`scripts/remote_pull.sh <host> status|fetch`).
   - Polymarket trade history for the three largest markets stopped at 300k fills. CryptoHouse can fill pre-2026 history (3.45M fills for Trump 2024) but isn't wired in yet.
   - **Order-book coverage started late.** The recorder first ran on a laptop that kept sleeping (lid closed), so only about 3 hours were captured. Since 2026-10-28 23:43 UTC it has run as a systemd service on an always-on Oracle Cloud VM (`scripts/deploy_recorder.sh`, `scripts/sync_orderbooks.sh`). Coverage is continuous from then, including the Nov 3 midterms.
 - **Matching is rule-based.** Validation found and fixed two classes of error, and more may remain. The 4 mismatched and 175 subset pairs are kept separate from equivalent pairs in every statistic.
