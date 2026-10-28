@@ -15,6 +15,7 @@ from .http import ApiError, JsonClient
 
 BASE_URL = "https://api.elections.kalshi.com/trade-api/v2"
 CANDLE_INTERVALS = (1, 60, 1440)  # minutes
+MAX_CANDLES_PER_REQUEST = 5000  # larger ranges return HTTP 400
 
 
 def parse_ts(iso: str) -> int:
@@ -81,6 +82,26 @@ class Kalshi:
             path = f"/series/{series_ticker}/markets/{ticker}/candlesticks"
         params = {"start_ts": start_ts, "end_ts": end_ts, "period_interval": period_interval}
         return self.http.get(path, params).get("candlesticks") or []
+
+    def candlesticks_range(
+        self,
+        ticker: str,
+        start_ts: int,
+        end_ts: int,
+        period_interval: int,
+        series_ticker: str | None = None,
+        historical: bool = False,
+    ) -> list[dict]:
+        """Candlesticks over any range, split into requests under the 5000-candle cap."""
+        step = (MAX_CANDLES_PER_REQUEST - 1) * period_interval * 60
+        by_end: dict[int, dict] = {}
+        for chunk_start in range(start_ts, end_ts, step):
+            chunk_end = min(chunk_start + step, end_ts)
+            for candle in self.candlesticks(
+                ticker, chunk_start, chunk_end, period_interval, series_ticker, historical
+            ):
+                by_end[candle["end_period_ts"]] = candle  # chunk edges overlap by one candle
+        return [by_end[ts] for ts in sorted(by_end)]
 
     def orderbook(self, ticker: str, depth: int | None = None) -> dict[str, Any]:
         return self.http.get(f"/markets/{ticker}/orderbook", {"depth": depth})

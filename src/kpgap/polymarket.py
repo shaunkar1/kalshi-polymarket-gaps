@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from datetime import datetime
 from typing import Any
 
 from .http import JsonClient
@@ -17,6 +18,14 @@ from .http import JsonClient
 GAMMA_URL = "https://gamma-api.polymarket.com"
 CLOB_URL = "https://clob.polymarket.com"
 DATA_URL = "https://data-api.polymarket.com"
+
+
+def parse_gamma_ts(value: str) -> int:
+    """Gamma timestamps come as '2026-09-16T00:00:00Z' or '2026-09-16 21:40:27+00'."""
+    value = value.replace("Z", "+00:00").replace(" ", "T")
+    if value.endswith("+00"):
+        value += ":00"
+    return int(datetime.fromisoformat(value).timestamp())
 
 
 def outcome_token_ids(market: dict[str, Any]) -> list[str]:
@@ -80,6 +89,24 @@ class Polymarket:
             "endTs": end_ts,
         }
         return self.clob.get("/prices-history", params).get("history") or []
+
+    def clob_prices_history_range(
+        self, token_id: str, start_ts: int, end_ts: int, fidelity: int = 1, window_days: int = 14
+    ) -> list[dict]:
+        """Fine-grained history for any range via explicit windows.
+
+        `interval=max` returns nothing below 720-minute fidelity for resolved markets, but
+        explicit `startTs`/`endTs` windows of up to ~15 days still return 1-minute points.
+        """
+        step = window_days * 86_400
+        by_ts: dict[int, dict] = {}
+        for window_start in range(start_ts, end_ts, step):
+            window_end = min(window_start + step, end_ts)
+            for point in self.clob_prices_history(
+                token_id, fidelity=fidelity, start_ts=window_start, end_ts=window_end
+            ):
+                by_ts[point["t"]] = point
+        return [by_ts[ts] for ts in sorted(by_ts)]
 
     # --- Data API v2 ---------------------------------------------------------
 
