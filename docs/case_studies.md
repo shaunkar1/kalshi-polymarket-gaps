@@ -9,9 +9,9 @@ The lesson is the same in all six cases. **The largest gaps in the sample are no
 | # | Case | Rubric score | Max gap | Kalshi / Polymarket result | Naive arb (1 unit per episode) |
 |---|---|---|---|---|---|
 | 1 | Shutdown on Feb 14, 2026 | 2 | 82¢ | YES / NO | 176 episodes: buying Kalshi made +$140, buying Polymarket lost $37 |
-| 2 | Shutdown in 2024 | 3 | 98¢ | NO / YES | 498 episodes: buying Polymarket made +$345, buying Kalshi lost $155 |
+| 2 | Shutdown in 2024 | 3 | 98¢ | NO / YES | 495 episodes: the 336 that bought Polymarket won on both legs, the 159 that bought Kalshi lost on both |
 | 3 | Shutdown or lapse on Mar 23, 2024 | 2 | 95¢ | NO / YES | 12 of 12 episodes lost, −$10 |
-| 4 | October 2025 CPI (never published) | 2 | 59¢ | NO / YES | 86 of 99 episodes lost, −$71 |
+| 4 | October 2025 CPI (never published) | 2 | 59¢ | NO / YES | all 86 episodes lost, −$84 |
 | 5 | Polymarket duplicate event, Sept 2026 FOMC | 0 | 19¢ | NO / YES | 139 of 140 episodes lost, −$136 |
 | 6 | 2024 presidential election | 3 | 8¢ | YES / YES | 186 episodes, +$2.42 in total (about 1.3¢ each), no losses |
 
@@ -37,9 +37,9 @@ The lesson is the same in all six cases. **The largest gaps in the sample are no
 - **Kalshi** (`SHUTDOWNBY-24`) asks whether the government was shut down "at any 10:00 AM ET" check in 2024.
 - **Polymarket** resolves YES if the President "fails to sign the relevant bill(s) extending government funding by the applicable deadline(s), even if no government shutdown is explicitly announced." It also falls back on credible reporting.
 
-**What happened.** Funding lapsed briefly overnight on Dec 20–21, 2024, before the stopgap was signed. Polymarket resolved YES and Kalshi resolved NO. The gap reached **98¢** on Dec 21. Over the 83 days the two contracts overlapped, 31% of minutes had an executable gap of at least 1¢. Polymarket was the cheaper side in 339 of the 498 episodes. That is odd, because Polymarket's contract was the broader one: it counted a lapse as well as a shutdown. The market only priced the rule difference in once the lapse happened.
+**What happened.** Funding lapsed briefly overnight on Dec 20–21, 2024, before the stopgap was signed. Polymarket resolved YES and Kalshi resolved NO. The gap reached **98¢** on Dec 21. Over the 83 days the two contracts overlapped, 31% of minutes had an executable gap of at least 1¢. Polymarket was the cheaper side in 336 of the 495 episodes. That is odd, because Polymarket's contract was the broader one: it counted a lapse as well as a shutdown. The market only priced the rule difference in once the lapse happened.
 
-**What the naive arb did.** The 339 entries that bought Polymarket YES and Kalshi NO collected on both legs. The 159 that went the other way lost on both.
+**What the naive arb did.** The 336 entries that bought Polymarket YES and Kalshi NO collected on both legs. The 159 that went the other way lost on both.
 
 **Rubric.** All four flags are set (W, S, T, O), for a score of 3.
 
@@ -63,7 +63,7 @@ The agent's dispute log records the matching "by Mar 23" market splitting the sa
 - **Kalshi's contract terms** compute a value from the last available index. That gave 0.2% MoM, so `KXCPI-25OCT-T0.2` ("above 0.2%") paid **NO**.
 - **Polymarket** used "the most recent previous month with available data", September's 0.3%, so "Will monthly inflation increase by 0.3% in October?" paid **YES**.
 
-**Why this matters.** On paper, Polymarket's "exactly 0.3%" is a **subset** of Kalshi's "above 0.2%". It should never trade above it, and for most of the period it didn't. Once the non-publication scenario became likely, though, Polymarket traded above Kalshi by up to **59¢**. That breaks the subset bound in a way that was rational given the fallback clauses. 86 of 99 naive-arb entries lost.
+**Why this matters.** On paper, Polymarket's "exactly 0.3%" is a **subset** of Kalshi's "above 0.2%". It should never trade above it, and for most of the period it didn't. Once the non-publication scenario became likely, though, Polymarket traded above Kalshi by up to **59¢**. That breaks the subset bound in a way that was rational given the fallback clauses. The v0 backtest treats subset pairs as one-sided: it only enters when the subset trades above its superset. All 86 of those entries lost (−$84 in total), because the bound only holds if the venues resolve consistently.
 
 **Rubric.** The flags are W=1 (non-release fallback) and T=1 (delay handling). These are the two clauses that set every CPI pair to a score of at least 1.
 

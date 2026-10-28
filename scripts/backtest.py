@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from kpgap.align import align_pair, aligned_path
-from kpgap.backtest import Params, add_gaps, episodes, gross_pnl, pair_summary
+from kpgap.backtest import Params, add_gaps, episodes, gross_pnl, pair_summary, resolution_diverged
 from kpgap.pull import STATE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +33,9 @@ COLORS = {"fed": "#2a78d6", "cpi": "#eb6834", "election": "#1baf7a", "shutdown":
 INK, INK2, GRID, SURFACE = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
 GAP_BINS = np.arange(0, 0.5025, 0.0025)
 DTR_BUCKETS = [(30, np.inf, ">30d"), (7, 30, "7-30d"), (1, 7, "1-7d"), (0, 1, "<1d")]
+# Main sample screen, fixed before looking at gaps: thin Polymarket books report the midpoint of a
+# very wide spread (e.g. 0.49 on an empty book), which shows up as phantom multi-cent "gaps".
+LIQUID_KALSHI_CONTRACTS, LIQUID_PM_USD = 25_000, 100_000
 
 
 def style() -> None:
@@ -99,7 +102,11 @@ def main() -> None:
         path = aligned_path(pair.pair_id)
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_parquet(path)
-        df = add_gaps(df, params)
+        superset = pair.superset if isinstance(pair.superset, str) else ""
+        k_vol = float(markets.loc[("kalshi", pair.kalshi_market_id), "volume_contracts"] or 0)
+        p_vol = float(markets.loc[("polymarket", pair.pm_market_id), "volume_usd"] or 0)
+        liquid = k_vol >= LIQUID_KALSHI_CONTRACTS and p_vol >= LIQUID_PM_USD
+        df = add_gaps(df, params, superset)
         ep = episodes(df, params)
         k_res = markets.loc[("kalshi", pair.kalshi_market_id), "result"]
         p_res = markets.loc[("polymarket", pair.pm_market_id), "result"]
@@ -108,17 +115,20 @@ def main() -> None:
         if len(ep):
             ep["pnl"] = gross_pnl(ep, k_res, p_res, params)
             ep["pair_id"], ep["category"], ep["label"], ep["rubric_score"] = pair.pair_id, pair.category, pair.label, pair.rubric_score
+            ep["liquid"] = liquid
             eps.append(ep)
         s = pair_summary(df, ep, params)
         s.update({
             "pair_id": pair.pair_id, "category": pair.category, "family": pair.family, "label": pair.label,
             "rubric_score": pair.rubric_score, "status": pair.status, "kalshi_result": k_res, "pm_result": p_res,
-            "divergent_resolution": None if k_res is None or p_res is None else abs(k_res - p_res) > 0.5,
+            "superset": superset, "kalshi_volume": k_vol, "pm_volume_usd": p_vol, "liquid": liquid,
+            "divergent_resolution": resolution_diverged(k_res, p_res, superset),
             "first_ts": df.ts.iloc[0], "last_ts": df.ts.iloc[-1],
         })
         stats.append(s)
-        days.append(daily_rows(df, pd.Series(pair._asdict())))
-        hist[pair.category] += np.histogram(df.gap_mid.abs().clip(upper=0.4999), GAP_BINS)[0]
+        days.append(daily_rows(df, pd.Series(pair._asdict())).assign(liquid=liquid))
+        if liquid:
+            hist[pair.category] += np.histogram(df.gap_mid.abs().clip(upper=0.4999), GAP_BINS)[0]
 
     RESULTS.mkdir(parents=True, exist_ok=True)
     stats = pd.DataFrame(stats)
@@ -130,7 +140,7 @@ def main() -> None:
     np.savez(RESULTS / "gap_hist.npz", bins=GAP_BINS, **hist)
     write_tables(stats, days, eps, params, n_books)
     style()
-    make_figures(stats, days, eps, hist)
+    make_figures(stats[stats.liquid], days[days.liquid], eps[eps.liquid] if len(eps) else eps, hist)
     print(f"wrote results for {len(stats)} pairs, {len(eps)} episodes")
 
 
@@ -141,7 +151,11 @@ def _weighted(g: pd.DataFrame, col: str) -> float:
 def write_tables(stats: pd.DataFrame, days: pd.DataFrame, eps: pd.DataFrame, params: Params, n_books: int) -> None:
     TABLES.mkdir(parents=True, exist_ok=True)
 
-    def by(group: str) -> pd.DataFrame:
+    all_stats, all_eps = stats, eps
+    stats, days = stats[stats.liquid], days[days.liquid]
+    eps = eps[eps.liquid] if len(eps) else eps
+
+    def by(group: str, stats: pd.DataFrame = stats, eps: pd.DataFrame = eps) -> pd.DataFrame:
         rows = []
         for key, g in stats.groupby(group):
             e = eps[eps[group] == key] if len(eps) else eps
@@ -174,7 +188,7 @@ def write_tables(stats: pd.DataFrame, days: pd.DataFrame, eps: pd.DataFrame, par
             row[c] = round(100 * np.average(dc.norm_gap.dropna(), weights=dc.minutes[dc.norm_gap.notna()]), 2) if dc.norm_gap.notna().any() else np.nan
         dtr_rows.append(row)
 
-    div = stats[stats.divergent_resolution == True]  # noqa: E712
+    div = all_stats[all_stats.divergent_resolution == True]  # noqa: E712
     lines = [
         "# Baseline gap statistics (v0, pre-cost)",
         "",
@@ -183,25 +197,34 @@ def write_tables(stats: pd.DataFrame, days: pd.DataFrame, eps: pd.DataFrame, par
         f"That half-spread is the median from {n_books} live Polymarket book snapshots (or the 0.5¢ default if there are none). "
         f"An episode is a run of consecutive minutes with an executable gap ≥ {params.threshold * 100:.0f}¢. "
         "The gross P&L buys the pair at each episode's first minute and holds to resolution, using each venue's actual result. "
-        "Before any fees or carry.",
+        "Before any fees or carry. Subset pairs are one-sided: only the subset trading above its superset counts.",
         "",
-        "## By category",
+        f"**Main sample: liquid pairs**, with Kalshi volume ≥ {LIQUID_KALSHI_CONTRACTS:,} contracts and Polymarket volume "
+        f"≥ ${LIQUID_PM_USD:,}. That is {len(stats)} of {len(all_stats)} pairs with data. Thin Polymarket books report the "
+        "midpoint of a very wide spread (e.g. 0.49 on an empty book), which creates phantom gaps. The all-pairs table is "
+        "shown for comparison.",
+        "",
+        "## By category (liquid pairs)",
         "",
         by("category").to_markdown(index=False),
         "",
-        "## By label",
+        "## By category (all pairs with data, including illiquid)",
+        "",
+        by("category", all_stats, all_eps).to_markdown(index=False),
+        "",
+        "## By label (liquid pairs)",
         "",
         by("label").to_markdown(index=False),
         "",
-        "## By divergence-risk score (rubric)",
+        "## By divergence-risk score (rubric, liquid pairs)",
         "",
         by("rubric_score").to_markdown(index=False),
         "",
-        "## Normalized gap |gap| / √(P(1−P)) by time to resolution (¢-equivalent, minute-weighted)",
+        "## Normalized gap |gap| / √(P(1−P)) by time to resolution (liquid pairs, ¢-equivalent, minute-weighted)",
         "",
         pd.DataFrame(dtr_rows).to_markdown(index=False),
         "",
-        f"## Pairs that resolved differently on the two venues ({len(div)})",
+        f"## Pairs that resolved inconsistently on the two venues, all pairs ({len(div)})",
         "",
         (div[["pair_id", "category", "label", "rubric_score", "kalshi_result", "pm_result", "n_episodes", "gross_pnl_resolution"]]
          .to_markdown(index=False) if len(div) else "None among pairs with data."),
@@ -219,10 +242,10 @@ def make_figures(stats: pd.DataFrame, days: pd.DataFrame, eps: pd.DataFrame, his
         if hist[c].sum():
             cdf = np.cumsum(hist[c]) / hist[c].sum()
             ax.plot(centers, 1 - cdf, color=COLORS[c], label=c)
-            i = np.searchsorted(centers, 4)
-            ax.annotate(c, (centers[i], 1 - cdf[i]), xytext=(4, 2), textcoords="offset points", color=INK2, fontsize=9)
+            i = np.searchsorted(centers, 2.25)  # curves are well separated here
+            ax.annotate(c, (centers[i], 1 - cdf[i]), xytext=(5, 3), textcoords="offset points", color=INK2, fontsize=9)
     ax.set(xlim=(0, 15), ylim=(0, 1), xlabel="|Polymarket mid − Kalshi mid| (¢)", ylabel="share of pair-minutes above x")
-    ax.set_title("How often the two venues' midpoints differ by more than x")
+    ax.set_title("How often the venues' midpoints differ by more than x (liquid pairs)")
     ax.legend(loc="upper right")
     fig.tight_layout(); fig.savefig(FIGS / "fig1_gap_exceedance.png", dpi=160); plt.close(fig)
 

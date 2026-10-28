@@ -34,7 +34,12 @@ def ordered_markets(venue: str, pairs_only: bool) -> pd.DataFrame:
     markets = markets.dropna(subset=["open_ts", "close_ts"])
     if venue == "polymarket":
         markets = markets.dropna(subset=["yes_token_id"])
-    return markets.sort_values(["paired", "volume"], ascending=[False, False])
+    # resolved paired markets first (they feed the backtest), shortest-lived first so the most
+    # pairs complete per request; then everything else by volume
+    markets["resolved"] = markets.status != "open"
+    markets["span"] = (markets.close_ts - markets.open_ts).dt.total_seconds()
+    markets["span_key"] = markets.span.where(markets.paired & markets.resolved, 0)
+    return markets.sort_values(["paired", "resolved", "span_key", "volume"], ascending=[False, False, True, False])
 
 
 def main() -> None:

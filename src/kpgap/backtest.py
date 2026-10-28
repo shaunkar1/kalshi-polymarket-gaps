@@ -7,6 +7,10 @@ midpoint. Polymarket's historical bid/ask is unknown, so it is approximated as m
     gap_buy_p  = k_bid - (p_mid + h)    # buy YES on Polymarket, sell YES (buy NO) on Kalshi
     g_exec     = max(gap_buy_k, gap_buy_p, 0)
 
+Subset pairs (one venue's YES contains the other's) are one-sided: the subset contract should
+never trade above the superset, so only `subset bid - superset ask` counts as a gap, and
+`gap_mid` is the size of that violation (0 when the bound holds).
+
 An episode is a run of consecutive minutes with g_exec >= `threshold`. The v0 strategy enters one
 unit at each episode's first minute in that minute's better direction and holds to resolution.
 Its gross P&L uses each venue's *actual* result, so pairs that resolve differently show up as
@@ -28,15 +32,36 @@ class Params:
     persistent_minutes: int = 60
 
 
-def add_gaps(df: pd.DataFrame, params: Params) -> pd.DataFrame:
+def add_gaps(df: pd.DataFrame, params: Params, superset: str = "") -> pd.DataFrame:
+    """`superset`: '' for two-sided pairs, else the venue whose YES contains the other's."""
     h = params.pm_half_spread
     df = df.copy()
-    df["gap_mid"] = df.p_mid - df.k_mid
     df["gap_buy_k"] = (df.p_mid - h) - df.k_ask
     df["gap_buy_p"] = df.k_bid - (df.p_mid + h)
-    df["g_exec"] = np.maximum(np.maximum(df.gap_buy_k, df.gap_buy_p), 0).fillna(0)
-    df["direction"] = np.where(df.gap_buy_k >= df.gap_buy_p, "buy_kalshi", "buy_polymarket")
+    if superset == "kalshi":  # Polymarket is the subset: only PM above Kalshi is a violation
+        df["gap_mid"] = np.maximum(df.p_mid - df.k_mid, 0)
+        df["g_exec"] = np.maximum(df.gap_buy_k, 0).fillna(0)
+        df["direction"] = "buy_kalshi"
+    elif superset == "polymarket":
+        df["gap_mid"] = np.maximum(df.k_mid - df.p_mid, 0)
+        df["g_exec"] = np.maximum(df.gap_buy_p, 0).fillna(0)
+        df["direction"] = "buy_polymarket"
+    else:
+        df["gap_mid"] = df.p_mid - df.k_mid
+        df["g_exec"] = np.maximum(np.maximum(df.gap_buy_k, df.gap_buy_p), 0).fillna(0)
+        df["direction"] = np.where(df.gap_buy_k >= df.gap_buy_p, "buy_kalshi", "buy_polymarket")
     return df
+
+
+def resolution_diverged(k_result: float | None, p_result: float | None, superset: str = "") -> bool | None:
+    """Did the venues pay out inconsistently with the contracts' relationship?"""
+    if k_result is None or p_result is None:
+        return None
+    if superset == "kalshi":
+        return p_result > 0.5 and k_result < 0.5  # subset YES but superset NO
+    if superset == "polymarket":
+        return k_result > 0.5 and p_result < 0.5
+    return abs(k_result - p_result) > 0.5
 
 
 def episodes(df: pd.DataFrame, params: Params) -> pd.DataFrame:

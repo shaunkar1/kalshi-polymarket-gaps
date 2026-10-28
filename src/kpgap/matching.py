@@ -13,6 +13,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from .catalog import FOREIGN
+
 MONTHS = {m: i for i, m in enumerate(
     ["january", "february", "march", "april", "may", "june", "july", "august", "september",
      "october", "november", "december"], 1)}
@@ -143,9 +145,11 @@ def _kalshi_meeting(event_id: str) -> str | None:
 
 
 def _pair(family: str, k: pd.Series, p: pd.Series, same_side: bool, label: str = "equivalent",
-          note: str = "", **flag_overrides: int) -> dict:
+          note: str = "", superset: str = "", **flag_overrides: int) -> dict:
+    """`superset` (subset pairs only) names the venue whose YES contains the other's YES."""
     fam = FAMILIES[family]
     flags = {"w": fam.w, "s": fam.s, "t": fam.t, "o": fam.o, **flag_overrides}
+    assert (label == "subset") == bool(superset), f"subset pairs need a superset venue: {k.market_id}"
     return {
         "pair_id": f"{k.market_id}~{p.market_id[:10]}",
         "category": k.category,
@@ -154,6 +158,7 @@ def _pair(family: str, k: pd.Series, p: pd.Series, same_side: bool, label: str =
         "pm_market_id": p.market_id,
         "pm_yes_is_kalshi_yes": same_side,
         "label": label,
+        "superset": superset,
         "w_flag": flags["w"],
         "s_flag": flags["s"],
         "t_flag": flags["t"],
@@ -182,9 +187,9 @@ def match_fed(km: pd.DataFrame, pm: pd.DataFrame) -> list[dict]:
     p = p[p.title.str.contains(r"after .*meeting", case=False, na=False)]
     # Polymarket bucket that is a superset/subset of the Kalshi bucket when no exact match exists
     fallbacks = {
-        "cut_gt25": ("cut_50_exact", "Polymarket's bucket is exactly 50bp (75+ listed separately), a subset of Kalshi's >25bp."),
-        "hike_25": ("hike_ge25", "Polymarket's bucket is 25+ bp, a superset of Kalshi's exactly-25bp hike."),
-        "cut_25": ("cut_ge25", "Polymarket's bucket is 25+ bp, a superset of Kalshi's exactly-25bp cut."),
+        "cut_gt25": ("cut_50_exact", "kalshi", "Polymarket's bucket is exactly 50bp (75+ listed separately), a subset of Kalshi's >25bp."),
+        "hike_25": ("hike_ge25", "polymarket", "Polymarket's bucket is 25+ bp, a superset of Kalshi's exactly-25bp hike."),
+        "cut_25": ("cut_ge25", "polymarket", "Polymarket's bucket is 25+ bp, a superset of Kalshi's exactly-25bp cut."),
     }
     out = []
     for _, kr in k.dropna(subset=["meeting", "bucket"]).iterrows():
@@ -193,10 +198,10 @@ def match_fed(km: pd.DataFrame, pm: pd.DataFrame) -> list[dict]:
             out.append(_pair("fed_decision", kr, best, True))
             continue
         if kr.bucket in fallbacks:
-            bucket, note = fallbacks[kr.bucket]
+            bucket, superset, note = fallbacks[kr.bucket]
             sub = p[(p.meeting == kr.meeting) & (p.bucket == bucket)]
             if not sub.empty and (best := _best_pm(sub, kr.close_ts)) is not None:
-                out.append(_pair("fed_decision", kr, best, True, "subset", note, w=1))
+                out.append(_pair("fed_decision", kr, best, True, "subset", note, superset, w=1))
     return out
 
 
@@ -247,7 +252,9 @@ def match_shutdown(km: pd.DataFrame, pm: pd.DataFrame) -> list[dict]:
         p = pm[(pm.title.str.strip() == pm_title.strip()) & pm.close_ts.astype(str).str.startswith(pm_close)]
         if k.empty or p.empty:
             continue
-        row = _pair("shutdown_on_vs_by", k.iloc[0], p.sort_values("volume_usd").iloc[-1], same, label, w=w, s=s, t=t, o=o)
+        superset = "polymarket" if label == "subset" else ""  # "shut down on X" is contained in "shutdown by X"
+        row = _pair("shutdown_on_vs_by", k.iloc[0], p.sort_values("volume_usd").iloc[-1], same, label, "", superset,
+                    w=w, s=s, t=t, o=o)
         row["rationale"] = note
         row["family"] = "shutdown"
         out.append(row)
@@ -279,8 +286,11 @@ def match_cpi(km: pd.DataFrame, pm: pd.DataFrame) -> list[dict]:
         for m_, c in zip(mon, p.close_ts)
     ]
     out = []
+    p = p[~(p.title.fillna("") + " " + p.series_id.fillna("")).str.contains(FOREIGN)]
     for _, pr in p.dropna(subset=["kind", "month"]).iterrows():
         t = pr.title
+        if "decrease" in t.lower():  # deflation brackets: sign handling not worth the risk of mis-mapping
+            continue
         if (m_ := re.search(r"(?:≥|>=)\s*(-?\d+\.\d)%|by (-?\d+\.\d)% or more", t)):
             x = float(m_.group(1) or m_.group(2)); strike, same, label, note, w = round(x - 0.1, 1), True, "equivalent", "", 0
         elif (m_ := re.search(r"(?:≤|<=)\s*(-?\d+\.\d)%|by (-?\d+\.\d)% or less", t)):
@@ -295,7 +305,7 @@ def match_cpi(km: pd.DataFrame, pm: pd.DataFrame) -> list[dict]:
         cand = k[(k.kind == pr.kind) & (k.month == pr.month) & ((k.strike - strike).abs() < 1e-9)]
         if not cand.empty:
             kr = cand.sort_values("volume_contracts", ascending=False).iloc[0]
-            out.append(_pair("cpi", kr, pr, same, label, note, w=w))
+            out.append(_pair("cpi", kr, pr, same, label, note, "kalshi" if label == "subset" else "", w=w))
     return out
 
 
@@ -372,7 +382,8 @@ def match_elections(km: pd.DataFrame, pm: pd.DataFrame) -> list[dict]:
         else:
             continue
         if not cand.empty and (best := _best_pm(cand, kr.close_ts - pd.Timedelta(days=400))) is not None:
-            out.append(_pair(family, kr, best, True, label))
+            # Kalshi's "X or another <party> member" contains Polymarket's "X wins"
+            out.append(_pair(family, kr, best, True, label, superset="kalshi" if label == "subset" else ""))
     return out
 
 

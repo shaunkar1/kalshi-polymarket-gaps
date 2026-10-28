@@ -29,13 +29,30 @@ def load_prices(venue: str, market_id: str) -> pd.DataFrame | None:
     return df.sort_values("ts")
 
 
+def drop_placeholder_mids(p: pd.DataFrame) -> pd.DataFrame:
+    """Remove Polymarket midpoints that come from an empty book rather than from quotes.
+
+    - Before anyone quotes a new market it reports exactly 0.50, so the leading 0.50 run is dropped.
+    - When a book empties (seen around news, e.g. 2024-04-04), the mid snaps to about 0.50 although
+      the market had been trading far away. Points within 3¢ of 0.50 are dropped while the market's
+      own trailing 24h median is at least 20¢ from 0.50. This uses only Polymarket's own history.
+    """
+    real = ((p["mid"] - 0.5).abs() > 1e-9).to_numpy()
+    p = p[np.maximum.accumulate(real)]
+    if p.empty:
+        return p
+    trailing = p.set_index("ts")["mid"].rolling("24h").median().to_numpy()
+    snapped = ((p["mid"] - 0.5).abs() <= 0.03).to_numpy() & (np.abs(trailing - 0.5) >= 0.2)
+    return p[~snapped]
+
+
 def align_pair(pair: pd.Series, markets: pd.DataFrame, max_age: pd.Timedelta = pd.Timedelta("60min")) -> pd.DataFrame | None:
     k = load_prices("kalshi", pair.kalshi_market_id)
     p = load_prices("polymarket", pair.pm_market_id)
     if k is None or p is None:
         return None
     k = k.dropna(subset=["mid"])
-    p = p.dropna(subset=["mid"])
+    p = drop_placeholder_mids(p.dropna(subset=["mid"]))
     if k.empty or p.empty:
         return None
     k_close = markets.loc[("kalshi", pair.kalshi_market_id), "close_ts"]

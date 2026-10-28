@@ -32,7 +32,7 @@ ELECTION_WINDOWS = [
 KALSHI_ELECTION_EVENT = re.compile(r"-(20)?(24|26)$")
 
 FOREIGN = re.compile(
-    r"argentin|brazil|canad|china|chinese|euro|germany|france|french|ital|japan|uk\b|united kingdom|"
+    r"argentin|brazil|canad|china|chinese|euro|germany|france|french|ital|japan|uk\b|u\.k\.|-uk-|united kingdom|"
     r"britain|russia|turkey|iran|south africa|colombia|mexic|india|australia|korea|israel|"
     r"nigeria|chile|peru|bolivia|bulgaria|czech|poland|romania|hungar|venezuela|ecuador|"
     r"philippin|taiwan|thailand|portugal|spain|netherlands|dutch|ireland|scotland|wales|"

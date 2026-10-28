@@ -52,7 +52,8 @@ def resolve_pair(markets: pd.DataFrame, pairs: pd.DataFrame, kalshi_id: str, pm_
     cand = pairs[pairs.kalshi_market_id == kalshi_id]
     if pm_hint and pm_hint.startswith("0x"):
         return pd.Series({"pair_id": f"{kalshi_id}~{pm_hint[:10]}", "kalshi_market_id": kalshi_id, "pm_market_id": pm_hint,
-                          "pm_yes_is_kalshi_yes": same, "category": "", "label": "ad hoc", "rubric_score": 0})
+                          "pm_yes_is_kalshi_yes": same, "category": "", "label": "ad hoc", "rubric_score": 0,
+                          "superset": ""})
     if pm_hint:
         cand = cand[cand.pm_title.str.contains(pm_hint, regex=False)]
     return cand.iloc[0]
@@ -83,7 +84,7 @@ def main() -> None:
         if df is None or df.empty:
             print(f"{case_id}: no overlapping data")
             continue
-        df = add_gaps(df, params)
+        df = add_gaps(df, params, pair.superset if isinstance(pair.superset, str) else "")
         ep = episodes(df, params)
         k_res = markets.loc[("kalshi", pair.kalshi_market_id), "result"]
         p_res = markets.loc[("polymarket", pair.pm_market_id), "result"]
