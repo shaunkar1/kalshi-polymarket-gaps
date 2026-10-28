@@ -49,10 +49,13 @@ FAMILIES = {
         "equals Kalshi's '>25bps'. A cancelled meeting resolves to no change on both.",
     ),
     "cpi": Family(
-        "cpi", 0, 0, 0, 0,
-        "Both resolve on the first BLS CPI release for the month, read at one decimal. "
-        "Bracket edges map one to one: Polymarket '≥X' = Kalshi 'above X−0.1', and "
-        "Polymarket '≤X' = NOT Kalshi 'above X'.",
+        "cpi", 1, 0, 1, 0,
+        "Both resolve on the BLS CPI release for the month, read at one decimal, and bracket edges "
+        "map one to one (Polymarket '≥X' = Kalshi 'above X−0.1'; Polymarket '≤X' = NOT Kalshi "
+        "'above X'). The two venues differ if no print is released. Kalshi computes a formula from "
+        "the last available index; Polymarket uses the most recent month with data (W). Kalshi can "
+        "extend expiry to six months after a shutdown, while Polymarket waits only until the next "
+        "scheduled release (T). These clauses split the October 2025 markets.",
     ),
     "pres_winner_2024": Family(
         "pres_winner_2024", 1, 1, 1, 0,
@@ -200,6 +203,14 @@ def match_fed(km: pd.DataFrame, pm: pd.DataFrame) -> list[dict]:
 # Shutdown contracts differ market by market, so they are matched by hand from the rule texts.
 # (kalshi ticker, Polymarket title, Polymarket close date, same_side, label, flags w/s/t/o, note)
 SHUTDOWN_PAIRS = [
+    ("GOVSHUT-24MAR23", "Will there be a US government shutdown by Mar 23?", "2024-03-12", True, "mismatched", (1, 0, 1, 1),
+     "Kalshi: OPM notice of a shutdown ON Mar 23, 2024 at the morning check (resolved NO). "
+     "Polymarket: a shutdown BY Mar 23, which paid YES on the brief Mar 8–9 funding lapse. "
+     "The contracts resolved in opposite directions (docs/resolution_rubric.md, case XV-2024-03-SHUTDOWN)."),
+    ("GOVSHUT-24MAR23", "US gov shutdown/lapse on Mar 23?", "2024-03-23", True, "mismatched", (1, 0, 1, 0),
+     "Kalshi: government shut down at the morning check on Mar 23, 2024 (resolved NO). Polymarket: "
+     "a shutdown OR funding lapse at any time on Mar 23 (resolved YES on the overnight lapse before "
+     "the bill was signed). A lapse vs. a shutdown snapshot."),
     ("KXGOVSHUT-25OCT01", "US government shutdown by October 1?", "2025-10-01", True, "subset", (1, 0, 1, 0),
      "Kalshi: shut down ON Oct 1, 2025 per OPM notice. Polymarket: shutdown announced BY Oct 1. "
      "Kalshi YES implies Polymarket YES, not the reverse."),
