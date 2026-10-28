@@ -1,0 +1,19 @@
+[Unit]
+Description=kpgap live order-book recorder (Kalshi + Polymarket)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=/opt/kpgap-recorder
+ExecStart=/bin/bash -c 'exec /opt/kpgap-recorder/.venv/bin/python -u /opt/kpgap-recorder/scripts/record_books.py >> /opt/kpgap-recorder/logs/record_books.log 2>&1'
+Environment=PYTHONPATH=/opt/kpgap-recorder/src
+Restart=always
+RestartSec=30
+# SIGTERM makes the recorder flush its buffered snapshots before exiting
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

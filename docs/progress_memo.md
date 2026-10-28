@@ -14,7 +14,7 @@
   - The catalog holds 13,276 markets (6,512 Kalshi, 6,764 Polymarket) across the Fed, CPI, government-shutdown and US election (2024 and 2026 midterms) categories.
   - Pulls are rate-limited, checkpointed and parallel, and run paired markets first.
   - So far: 1-minute prices for all 3,523 traded Polymarket markets and 471 Kalshi markets (Kalshi is the slower API), and trades for 633 paired Polymarket and 61 Kalshi markets.
-- **Live order-book recorder** (`scripts/record_books.py`). It snapshots the top 10 levels of every open matched market on both venues (154 Kalshi, 155 Polymarket) every ~45 s. It has stored 108 snapshot rounds (609k rows).
+- **Live order-book recorder** (`scripts/record_books.py`). It snapshots the top 10 levels of every open matched market on both venues (154 Kalshi, 155 Polymarket) every ~45 s. It now runs as a systemd service on an always-on Oracle Cloud VM, next to the existing paper-trading bot. The laptop run beforehand stored 108 snapshot rounds (609k rows).
 - **Cost spec** ([cost_model.md](cost_model.md)). It sets out fees by period for each venue, gas, on/off-ramp costs and the cost of capital, with a parameter table and a worked example. Not implemented yet, as the brief specifies.
   - **Kalshi:** the taker fee is `0.07·C·P(1−P)`, rounded up to the cent.
   - **Polymarket:** fee-free until 2026-01-05. From 2026-03-30 the fee is `C·rate·P(1−P)` (rate 0.04 for politics, 0.05 for economics).
@@ -55,7 +55,7 @@ The main sample is *liquid* pairs: Kalshi volume of at least 25k contracts and P
 - **Incomplete pulls.**
   - The remaining Kalshi markets are long-lived open 2026 races, which need about 200 requests each.
   - Polymarket trade history for the three largest markets stopped at 300k fills. CryptoHouse can fill pre-2026 history (3.45M fills for Trump 2024) but isn't wired in yet.
-  - **The recorder only runs while the Mac is awake.** This machine kept entering sleep (lid closed), so book coverage so far is about 3 hours.
+  - **Order-book coverage started late.** The recorder first ran on a laptop that kept sleeping (lid closed), so only about 3 hours were captured. Since 2026-10-28 23:43 UTC it has run as a systemd service on an always-on Oracle Cloud VM (`scripts/deploy_recorder.sh`, `scripts/sync_orderbooks.sh`). Coverage is continuous from then, including the Nov 3 midterms.
 - **Matching is rule-based.** Validation found and fixed two classes of error, and more may remain. The 4 mismatched and 175 subset pairs are kept separate from equivalent pairs in every statistic.
 - **Gross P&L ignores costs, depth and capacity.** It assumes one contract per episode at the top of the book.
 
@@ -64,5 +64,5 @@ The main sample is *liquid* pairs: Kalshi volume of at least 25k contracts and P
 1. **Implement the cost model per minute.** Fees by venue and period at the traded price, carry to actual settlement (Kalshi settled the 2024 election 75 days after Polymarket), Kalshi interest offsets, and amortized ramps. Then run the pre-registered H1 test on net gaps.
 2. **Estimate Polymarket spreads.** Use the recorder's spreads by price bucket and category, and Polymarket trades (side and price), to bound executable prices historically, replacing the flat 0.5¢.
 3. **Run the formal H2 and H3 tests.** H2 as an episode-level regression with family fixed effects and pair-clustered SEs. H3 split into scheduled vs. news-driven events, with the corrected calendar-trend specification.
-4. **Move the recorder to an always-on host** (a cloud VM or a desktop with sleep off) before the Nov 3 midterms, and backfill Kalshi's long-lived markets and the CryptoHouse trades.
+4. **Keep the recorder's targets current.** After each `scripts/match.py`, push new open pairs with `scripts/deploy_recorder.sh <host> --targets`. Also backfill Kalshi's long-lived markets and the CryptoHouse trades.
 5. **Hand-audit a random 10% of pairs** (stratified by family) and extend the subset/mismatched pairs, especially shutdown-length and CPI brackets.
