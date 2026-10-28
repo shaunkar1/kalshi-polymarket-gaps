@@ -156,6 +156,11 @@ PM_TAGS = {
     "shutdown": ["government-shutdown", "shutdown"],
     "election": [
         "2024-presidential-election",
+        "state-presidential-election",
+        "senate-elections",
+        "senate-midterms",
+        "house-elections",
+        "governor-midterms",
         "presidential-election",
         "us-presidential-election",
         "us-elections",
@@ -178,7 +183,9 @@ def pm_event_in_scope(category: str, event: dict[str, Any]) -> bool:
     if category == "shutdown":
         return "shutdown" in title.lower() and not re.search(r"liv golf", title, re.I)
     if category == "election":
-        return bool(ELECTION_INCLUDE.search(title)) and not ELECTION_EXCLUDE.search(title) and not FOREIGN.search(title)
+        tags = {t.get("slug") for t in event.get("tags") or []}
+        on_topic = ELECTION_INCLUDE.search(title) or "state-presidential-election" in tags  # "Who will win Georgia?"
+        return bool(on_topic) and not ELECTION_EXCLUDE.search(title) and not FOREIGN.search(title)
     return False
 
 
