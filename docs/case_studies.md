@@ -53,7 +53,7 @@ The lesson is the same in all six cases. **The largest gaps in the sample are no
 
 **What happened.** Funding lapsed for a few hours after midnight and was restored before the morning. Polymarket paid YES and Kalshi paid NO. The mean gap was **33¢** over the four overlapping days. The maximum was **95¢**, at 03:59 UTC on Mar 23, during the lapse. All 12 naive-arb entries lost.
 
-The agent's dispute log records the matching "by Mar 23" market splitting the same way (`XV-2024-03-SHUTDOWN` in [`data/disputes.csv`](../data/disputes.csv)).
+The dispute log records the matching "by Mar 23" market splitting the same way (`XV-2024-03-SHUTDOWN` in [`data/disputes.csv`](../data/disputes.csv)).
 
 ## 4. October 2025 CPI, which was never published
 

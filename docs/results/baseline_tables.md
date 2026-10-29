@@ -7,7 +7,7 @@ An executable gap uses the Kalshi bid/ask and the Polymarket midpoint ± 0.50¢.
 
 ## By category (liquid pairs)
 
-| category   |   pairs |   overlap days |   mean |gap| (¢) |   median pair p90 |gap| (¢) | min with exec gap ≥1¢   | ≥2¢   | ≥3¢   | ≥5¢   |   episodes |   persistent (≥60m) |   median episode (min) |   median episode gap (¢) |   gross P&L/episode (¢) | share episodes losing   |
+| category   |   pairs |   overlap days |    mean abs gap (¢) |   median pair p90 abs gap (¢) | min with exec gap ≥1¢   | ≥2¢   | ≥3¢   | ≥5¢   |   episodes |   persistent (≥60m) |   median episode (min) |   median episode gap (¢) |   gross P&L/episode (¢) | share episodes losing   |
 |:-----------|--------:|---------------:|-----------------:|----------------------------:|:------------------------|:------|:------|:------|-----------:|--------------------:|-----------------------:|-------------------------:|------------------------:|:------------------------|
 | cpi        |      57 |           1355 |             1.22 |                        0    | 18.4%                   | 10.3% | 5.8%  | 1.8%  |       5317 |                1372 |                     10 |                      1.5 |                    1.89 | 0.0%                    |
 | election   |     147 |          16734 |             2.51 |                        4    | 43.9%                   | 27.1% | 18.1% | 6.6%  |      60797 |               31252 |                     61 |                      1.5 |                    1.96 | 0.0%                    |
@@ -16,7 +16,7 @@ An executable gap uses the Kalshi bid/ask and the Polymarket midpoint ± 0.50¢.
 
 ## By category (all pairs with data, including illiquid)
 
-| category   |   pairs |   overlap days |   mean |gap| (¢) |   median pair p90 |gap| (¢) | min with exec gap ≥1¢   | ≥2¢   | ≥3¢   | ≥5¢   |   episodes |   persistent (≥60m) |   median episode (min) |   median episode gap (¢) |   gross P&L/episode (¢) | share episodes losing   |
+| category   |   pairs |   overlap days |    mean abs gap (¢) |   median pair p90 abs gap (¢) | min with exec gap ≥1¢   | ≥2¢   | ≥3¢   | ≥5¢   |   episodes |   persistent (≥60m) |   median episode (min) |   median episode gap (¢) |   gross P&L/episode (¢) | share episodes losing   |
 |:-----------|--------:|---------------:|-----------------:|----------------------------:|:------------------------|:------|:------|:------|-----------:|--------------------:|-----------------------:|-------------------------:|------------------------:|:------------------------|
 | cpi        |     223 |           3967 |             1.6  |                         0   | 14.2%                   | 8.9%  | 6.1%  | 3.4%  |      11845 |                3151 |                      8 |                      1.5 |                    1.47 | 1.3%                    |
 | election   |     274 |          28832 |             2.36 |                         3.6 | 37.0%                   | 22.4% | 13.8% | 4.2%  |     100845 |               61406 |                     61 |                      1.5 |                    2.01 | 0.0%                    |
@@ -25,7 +25,7 @@ An executable gap uses the Kalshi bid/ask and the Polymarket midpoint ± 0.50¢.
 
 ## By label (liquid pairs)
 
-| label      |   pairs |   overlap days |   mean |gap| (¢) |   median pair p90 |gap| (¢) | min with exec gap ≥1¢   | ≥2¢   | ≥3¢   | ≥5¢   |   episodes |   persistent (≥60m) |   median episode (min) |   median episode gap (¢) |   gross P&L/episode (¢) | share episodes losing   |
+| label      |   pairs |   overlap days |    mean abs gap (¢) |   median pair p90 abs gap (¢) | min with exec gap ≥1¢   | ≥2¢   | ≥3¢   | ≥5¢   |   episodes |   persistent (≥60m) |   median episode (min) |   median episode gap (¢) |   gross P&L/episode (¢) | share episodes losing   |
 |:-----------|--------:|---------------:|-----------------:|----------------------------:|:------------------------|:------|:------|:------|-----------:|--------------------:|-----------------------:|-------------------------:|------------------------:|:------------------------|
 | equivalent |     247 |          21730 |             2.41 |                         3.9 | 39.5%                   | 23.8% | 15.5% | 5.5%  |      83989 |               38054 |                     33 |                      1.5 |                    1.83 | 0.0%                    |
 | mismatched |       2 |             49 |             6.22 |                        11.5 | 38.1%                   | 24.4% | 17.9% | 10.2% |        747 |                 160 |                     11 |                      1.5 |                   40.03 | 31.1%                   |
@@ -33,7 +33,7 @@ An executable gap uses the Kalshi bid/ask and the Polymarket midpoint ± 0.50¢.
 
 ## By divergence-risk score (rubric, liquid pairs)
 
-|   rubric_score |   pairs |   overlap days |   mean |gap| (¢) |   median pair p90 |gap| (¢) | min with exec gap ≥1¢   | ≥2¢   | ≥3¢   | ≥5¢   |   episodes |   persistent (≥60m) |   median episode (min) |   median episode gap (¢) |   gross P&L/episode (¢) | share episodes losing   |
+|   rubric_score |   pairs |   overlap days |    mean abs gap (¢) |   median pair p90 abs gap (¢) | min with exec gap ≥1¢   | ≥2¢   | ≥3¢   | ≥5¢   |   episodes |   persistent (≥60m) |   median episode (min) |   median episode gap (¢) |   gross P&L/episode (¢) | share episodes losing   |
 |---------------:|--------:|---------------:|-----------------:|----------------------------:|:------------------------|:------|:------|:------|-----------:|--------------------:|-----------------------:|-------------------------:|------------------------:|:------------------------|
 |              0 |      71 |           4202 |             1.95 |                        3    | 20.9%                   | 10.7% | 5.5%  | 1.5%  |      16184 |                4804 |                     10 |                      1.5 |                    1.71 | 0.0%                    |
 |              1 |      43 |            900 |             2.47 |                        3.85 | 40.4%                   | 22.3% | 11.5% | 3.8%  |       6880 |                2109 |                     13 |                      1.5 |                    1.94 | 0.0%                    |

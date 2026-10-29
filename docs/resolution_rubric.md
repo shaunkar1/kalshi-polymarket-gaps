@@ -1,6 +1,6 @@
 # Resolution divergence-risk rubric: Kalshi vs. Polymarket
 
-A price gap between "the same" question on two venues is an arbitrage only if both contracts pay the same in every state of the world that matters. This rubric scores each matched pair from **0 to 3** for the risk that the two venues resolve differently. Code computes the score from four flags set during matching. This document defines the flags, gives the decision rules, works six real pairs, explains how each venue resolves markets, and summarises 14 documented disputes ([`data/disputes.csv`](../data/disputes.csv)).
+A price gap between "the same" question on two venues is an arbitrage only if both contracts pay the same in every state of the world that matters. This rubric scores each matched pair from **0 to 3** for the risk that the two venues resolve differently. Code computes the score from four flags set during matching. This document defines the flags, gives the decision rules, works six real pairs, explains how each venue resolves markets, and summarises 15 documented disputes ([`data/disputes.csv`](../data/disputes.csv)).
 
 Rule texts were pulled from the venues' public APIs on 2026-10-28. Dates are UTC unless marked ET.
 
@@ -172,13 +172,13 @@ Kalshi called the outcome ambiguous and paid YES $0.26 at the last traded price.
 
 ## 7. Dispute cases
 
-Full records are in [`data/disputes.csv`](../data/disputes.csv). In six of the 14 cases, a matched market on the other venue resolved differently (`divergent = true`).
+Full records are in [`data/disputes.csv`](../data/disputes.csv). In eight of the 15 cases, a matched market on the other venue resolved differently (`divergent = true`).
 
 | case_id | Venue | Issue | Divergent | What happened |
 |---|---|---|---|---|
 | XV-2024-03-SHUTDOWN | PM | multiple | **true** | PM "shutdown by Mar 23" paid YES on the Mar 8–9 funding gap; Kalshi "shut down on Mar 23" (OPM notice) paid NO. |
 | PM-2024-08-VEN | PM | source | unknown | Venezuela election resolved to González via credible reporting, against the official CNE result naming Maduro. |
-| PM-2024-12-SHUTDOWN | PM | wording | unknown | "President fails to sign by deadline" clause gave YES because Biden signed on the Saturday after the Friday deadline; the YES was disputed. |
+| PM-2024-12-SHUTDOWN | PM | wording | **true** | "President fails to sign by deadline" clause gave YES because Biden signed on the Saturday after the Friday deadline; the YES was disputed. Kalshi's "shutdown in 2024" (10:00 ET checks) paid NO. |
 | XV-2025-01-TIKTOK | PM | wording | false | PM YES after a dispute ($120M); Kalshi also YES under a different definition of "ban". |
 | PM-2025-03-MINERALS | PM | oracle | unknown | UMA vote resolved "deal before April" YES with no deal; Polymarket refused refunds. |
 | XV-2025-05-ROMANIA | PM | multiple | **true** | PM's 2024 market timed out to "Other (incl. Georgescu)" YES; Kalshi rolled over to the rerun (Georgescu NO, Dan YES). |
@@ -187,6 +187,7 @@ Full records are in [`data/disputes.csv`](../data/disputes.csv). In six of the 1
 | PM-2026-01-VENEZUELA-INVADE | PM | wording | unknown | The Maduro capture raid was ruled "not an invasion", with context added to the rules; the market resolved NO. |
 | KX-2026-01-NFL-WINTOTALS | Kalshi | timing | unknown | Win totals settled early and wrongly; Kalshi first refunded, then paid winners in full. |
 | XV-2026-02-CARDIB | Kalshi | oracle | **true** | Kalshi paid $0.26 at the last traded price; PM paid YES. |
+| XV-2026-02-SHUTDOWN | PM | wording | **true** | PM "new shutdown by Feb 14" excluded the continuing shutdown and paid NO; Kalshi "shut down at 10:00 ET on Feb 14" paid YES. |
 | XV-2026-03-KHAMENEI | Kalshi | wording | **true** | Death carve-out: Kalshi paid $0.29 on the Apr-1 strike; PM paid YES. |
 | XV-2026-05-FED-DUPLICATE | PM | oracle | **true** | A duplicate PM event resolved "No change" four months early with no dispute; the Fed hiked 25 bp. |
 | KX-2026-09-WMU-MICH | Kalshi | timing | unknown | Game settled for the wrong team mid-game, then reversed. |
