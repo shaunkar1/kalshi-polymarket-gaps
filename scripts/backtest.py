@@ -53,8 +53,9 @@ def pm_half_spread_from_recorder() -> tuple[float, int]:
     files = glob.glob(str(ROOT / "data" / "orderbooks" / "polymarket" / "*" / "*.parquet"))
     if not files:
         return Params().pm_half_spread, 0
-    books = pd.concat([pd.read_parquet(f) for f in files])
-    top = books[books.level == 0].pivot_table(index=["market_id", "ts"], columns="side", values="price").dropna()
+    cols = ["market_id", "ts", "side", "level", "price"]
+    books = pd.concat([b[b.level == 0] for b in (pd.read_parquet(f, columns=cols) for f in files)])
+    top = books.pivot_table(index=["market_id", "ts"], columns="side", values="price").dropna()
     top = top[(top.bid > 0.05) & (top.ask < 0.95)]
     return float(((top.ask - top.bid) / 2).median()), len(top)
 

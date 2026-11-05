@@ -33,6 +33,15 @@ STATES = {
 }
 
 
+_STATE_NAME = re.compile(r"\b(" + "|".join(sorted((s.replace("-", " ") for s in STATES), key=len, reverse=True)) + r")\b", re.I)
+
+
+def _title_state(title: str) -> str | None:
+    """State named in a Kalshi title. It outranks the ticker: series SENATELA is the Kentucky race."""
+    m = None if "district of columbia" in title.lower() else _STATE_NAME.search(title)
+    return STATES[m.group(1).lower().replace(" ", "-")] if m else None
+
+
 @dataclass(frozen=True)
 class Family:
     name: str
@@ -242,6 +251,11 @@ SHUTDOWN_PAIRS = [
      "counts calendar days inclusive of start and end, ending when the bill is signed. The conventions "
      "line up in the Jan 31 to Feb 3, 2026 case, but can differ by a day if signing happens before 10:00.")
     for n in (2, 3, 4, 5)
+] + [
+    ("KXGOVTSHUTDOWN-26DEC12", "Government shutdown by December 12?", "2026-12-13", True, "subset", (1, 1, 1, 0),
+     "Kalshi: at least partially shut down at 10:00 ET ON Dec 12, 2026, per OMB/OPM status. Polymarket: a shutdown "
+     "goes into effect BY Dec 12, 23:59 ET, with a consensus of credible reporting allowed alongside OMB/OPM. "
+     "Kalshi YES implies Polymarket YES, not the reverse."),
 ]
 
 
@@ -353,7 +367,7 @@ def match_elections(km: pd.DataFrame, pm: pd.DataFrame) -> list[dict]:
     st = k.series_id.str.extract(r"^(?:KX)?(PRESPARTY|SENATE|GOVPARTY-?|CONTROLH|CONTROLS|PRES|POPVOTE)([A-Z]{2})?$")
     k["office"] = st[0].map({"PRESPARTY": "pres_state", "SENATE": "senate", "GOVPARTY": "governor", "GOVPARTY-": "governor",
                             "CONTROLH": "house_control", "CONTROLS": "senate_control", "PRES": "pres", "POPVOTE": "popvote"})
-    k["state"] = st[1]
+    k["state"] = k.title.fillna("").map(_title_state).where(lambda s: s.notna(), st[1])
     p = pm[pm.category == "election"].copy()
     p["year"] = p.close_ts.map(lambda c: 2024 if c.year in (2024, 2025) else 2026)
     p["office"] = [_pm_office(s or "", t or "") for s, t in zip(p.series_id, p.title)]

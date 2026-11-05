@@ -1,8 +1,8 @@
 """Resumable bulk pulls of 1-minute prices and trades into the parquet lake.
 
 Progress is checkpointed per market in data/state/<dataset>_<venue>.json, so an interrupted run
-picks up where it stopped. Closed markets are pulled once; open markets are refreshed when their
-last pull is older than `refresh_hours`.
+picks up where it stopped. Closed markets are final once pulled after their close; open markets are
+refreshed when their last pull is older than `refresh_hours`.
 """
 
 from __future__ import annotations
@@ -50,13 +50,13 @@ class Checkpoint:
             tmp.write_text(json.dumps(self.data))
             tmp.replace(self.path)
 
-    def needs_pull(self, market_id: str, is_open: bool, refresh_hours: float) -> bool:
+    def needs_pull(self, market_id: str, is_open: bool, refresh_hours: float, close_ts: Any = None) -> bool:
         entry = self.get(market_id)
         if entry.get("status") != "done":
             return True
-        if not is_open:
-            return False
         pulled = datetime.fromisoformat(entry["pulled_at"])
+        if not is_open:  # a market that closed after its last pull still needs the final stretch
+            return close_ts is not None and close_ts > pulled
         return datetime.now(timezone.utc) - pulled > timedelta(hours=refresh_hours)
 
 
@@ -153,7 +153,7 @@ def _run_parallel(todo: list, work: Callable[[Any, Any], None], venue: str, work
 def run_prices(venue: str, markets: pd.DataFrame, refresh_hours: float = 12, workers: int = 6, log: Callable = print) -> None:
     ckpt = Checkpoint("prices_1m", venue)
     fetch = pull_kalshi_prices if venue == "kalshi" else pull_pm_prices
-    todo = [m for m in markets.itertuples() if ckpt.needs_pull(m.market_id, m.status == "open", refresh_hours)]
+    todo = [m for m in markets.itertuples() if ckpt.needs_pull(m.market_id, m.status == "open", refresh_hours, m.close_ts)]
     log(f"{venue} prices: {len(todo)} of {len(markets)} markets to pull with {workers} workers")
     counter = iter(range(1, len(todo) + 1))
 
@@ -213,7 +213,7 @@ def run_trades(venue: str, markets: pd.DataFrame, max_pages: int, refresh_hours:
                log: Callable = print) -> None:
     """Pages newest-first; each block of pages becomes one part file, and the cursor is checkpointed."""
     ckpt = Checkpoint("trades", venue)
-    todo = [m for m in markets.itertuples() if ckpt.needs_pull(m.market_id, m.status == "open", refresh_hours)]
+    todo = [m for m in markets.itertuples() if ckpt.needs_pull(m.market_id, m.status == "open", refresh_hours, m.close_ts)]
     log(f"{venue} trades: {len(todo)} of {len(markets)} markets to pull with {workers} workers")
     counter = iter(range(1, len(todo) + 1))
 

@@ -1,12 +1,16 @@
 """Build data/lake/markets.parquet: all Kalshi + Polymarket markets in the study's categories.
 
     uv run python scripts/build_catalog.py
+    uv run python scripts/build_catalog.py --settlement-only   # fill Polymarket settle_ts only
 """
 
 from __future__ import annotations
 
+import argparse
 from datetime import datetime, timezone
 from pathlib import Path
+
+import pandas as pd
 
 from kpgap import schema
 from kpgap.catalog import (
@@ -18,6 +22,7 @@ from kpgap.catalog import (
     pm_event_in_scope,
     pm_events,
     pm_rows,
+    pm_settle_ts,
 )
 from kpgap.kalshi import Kalshi
 from kpgap.polymarket import Polymarket
@@ -25,7 +30,43 @@ from kpgap.polymarket import Polymarket
 LAKE = Path(__file__).resolve().parents[1] / "data" / "lake"
 
 
+def fill_pm_settlement(df: pd.DataFrame, known: pd.Series) -> pd.DataFrame:
+    """Fill settle_ts for closed Polymarket markets. A settlement time found earlier is kept, so only new ones cost a call."""
+    df = df.copy()
+    pm_rows_ = df.venue == "polymarket"
+    df.loc[pm_rows_, "settle_ts"] = df.loc[pm_rows_, "market_id"].map(known).astype(df.settle_ts.dtype)
+    todo = df[pm_rows_ & (df.status != "open") & df.settle_ts.isna()]
+    print(f"polymarket settlement: {len(todo)} closed markets to look up", flush=True)
+    pm = Polymarket(min_interval=0.06)
+    found = {}
+    for i, market_id in enumerate(todo.market_id, 1):
+        found[market_id] = pm_settle_ts(pm, market_id)
+        if i % 500 == 0:
+            print(f"  {i}/{len(todo)}", flush=True)
+    values = pd.Series(found, dtype="datetime64[us, UTC]").astype(df.settle_ts.dtype)
+    df.loc[todo.index, "settle_ts"] = todo.market_id.map(values)
+    print(f"polymarket settlement: {int(df[pm_rows_].settle_ts.notna().sum())} of {int(pm_rows_.sum())} markets have settle_ts", flush=True)
+    return df
+
+
+def known_settlements() -> pd.Series:
+    path = LAKE / "markets.parquet"
+    if not path.exists():
+        return pd.Series(dtype="datetime64[us, UTC]")
+    old = schema.read(path)
+    old = old[(old.venue == "polymarket") & old.settle_ts.notna()]
+    return old.set_index("market_id").settle_ts
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--settlement-only", action="store_true", help="fill Polymarket settle_ts in the existing catalog")
+    args = parser.parse_args()
+    if args.settlement_only:
+        df = fill_pm_settlement(schema.read(LAKE / "markets.parquet"), known_settlements())
+        schema.write(df, LAKE / "markets.parquet", schema.MARKETS)
+        return
+
     pulled_at = datetime.now(timezone.utc)
     k, pm = Kalshi(), Polymarket()
     rows: dict[tuple[str, str], dict] = {}
@@ -53,7 +94,7 @@ def main() -> None:
                     rows.setdefault(("polymarket", row["market_id"]), row)
         print(f"polymarket {category}: {len(seen_events)} events", flush=True)
 
-    df = schema.frame(list(rows.values()), schema.MARKETS)
+    df = fill_pm_settlement(schema.frame(list(rows.values()), schema.MARKETS), known_settlements())
     schema.write(df, LAKE / "markets.parquet", schema.MARKETS)
     summary = df.groupby(["venue", "category", "status"]).size().unstack(fill_value=0)
     print(summary.to_string())

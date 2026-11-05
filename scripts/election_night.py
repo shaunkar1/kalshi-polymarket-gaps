@@ -78,7 +78,11 @@ def style() -> None:
 
 
 def election_pairs() -> pd.DataFrame:
+    # the pair list as analyzed: the Louisiana-matched SENATELA-26 pairs stay in as "wrong_state", the
+    # Kentucky pairs that replaced them on 2026-11-05 stay out
+    excluded = pd.read_csv(ROOT / "data" / "pair_exclusions.csv").drop(columns=["excluded_on", "reason"])
     pairs = pd.read_csv(ROOT / "data" / "pairs.csv")
+    pairs = pd.concat([pairs[~pairs.pair_id.isin(["SENATELA-26-D~0xf27ea170", "SENATELA-26-R~0x4151b05d"])], excluded])
     pairs = pairs[(pairs.category == "election") & pairs.kalshi_market_id.str.contains(r"-26-|-2026-")].copy()
     pairs["superset"] = pairs.superset.fillna("")
     pairs["race"] = pairs.pair_id.str.split("~").str[0].str.rsplit("-", n=1).str[0]
@@ -721,7 +725,7 @@ def write_report(r: dict) -> None:
         f"- **The naive arb loses money after fees (preliminary).** Across {len(done):,} resolved episodes, gross is {per(done, 'gross_per'):.2f}¢ per contract and net of fees {per(done, 'net_per'):.2f}¢. Every episode's gross equals its entry gap, since no sample pair diverged. "
         f"Fees reach about 2.75¢ per contract at 50¢ prices (Kalshi 0.07, Polymarket 0.04), while only {cell('liquid, contested', 'night', '≥3¢')} of contested night-time snapshots show a gap ≥3¢. Night entries come closest ({per(night_ep, 'net_per'):+.2f}¢), but {(night_ep.next_gap < THRESHOLD).mean():.0%} of those gaps were gone one snapshot later (baseline {(base_ep.next_gap < THRESHOLD).mean():.0%}).",
         f"- **The venues agreed on all {len(res['done'])} settled pairs in the sample.** No Polymarket resolution was disputed. Kalshi settled first every time, with Polymarket closing a median {lag.median():.1f} h later (range {lag.min():.1f} to {lag.max():.1f} h). Mississippi Senate (2 pairs) is still open on both.",
-        f"- **One matched pair is two different races.** The Kalshi series `SENATELA` is the Kentucky Senate race (rules and title say Kentucky; candidates Booker and Barr), while its Polymarket match is Louisiana. Its gaps are artifacts: {100 * wb.abs_mid_gap.mean():.1f}¢ mean in the baseline and {100 * wn.abs_mid_gap.mean():.1f}¢ on the night, up to {100 * wn.g_exec.max():.1f}¢ executable. It is excluded here, and `data/pairs.csv` was not changed.",
+        f"- **One matched pair is two different races.** The Kalshi series `SENATELA` is the Kentucky Senate race (rules and title say Kentucky; candidates Booker and Barr), while its Polymarket match is Louisiana. Its gaps are artifacts: {100 * wb.abs_mid_gap.mean():.1f}¢ mean in the baseline and {100 * wn.abs_mid_gap.mean():.1f}¢ on the night, up to {100 * wn.g_exec.max():.1f}¢ executable. It is excluded here. On 2026-11-05 it was removed from `data/pairs.csv` (logged in `data/pair_exclusions.csv`), and the Kalshi market now pairs with Polymarket's Kentucky race.",
         "",
         "## Sample and definitions",
         "",
@@ -816,7 +820,7 @@ def write_report(r: dict) -> None:
         f"- Recording ran through the night with a longest gap between rounds of {night_gaps.max():.0f} s.",
         f"- By about 1 AM ET on Nov 4 only about 5 liquid pairs remain, and by about 9 AM ET only Mississippi. Within-pair changes weight each pair equally, which is why they are the main comparison.",
         f"- Pairs with no two-sided book on both venues at any snapshot: {', '.join(no_full) or 'none'}. One-sided snapshots (either venue missing a bid or ask) are left out; one-way gaps ≥1¢ appear in {partial_hits:,} of those, against {complete_hits:,} complete snapshots.",
-        f"- `SENATELA-26` is in Milestone 1's pair list as `equivalent` with score 3, so its gaps are in the baseline tables. Pooled over all snapshots here, including it would raise the mean executable gap from {100 * df[df.window == 'night'].g_exec.mean():.2f}¢ to {100 * all_with[all_with.window == 'night'].g_exec.mean():.2f}¢ on the night and from {100 * df[df.window == 'baseline'].g_exec.mean():.2f}¢ to {100 * all_with[all_with.window == 'baseline'].g_exec.mean():.2f}¢ in the baseline. It produced {len(ep_wrong)} episodes.",
+        f"- `SENATELA-26` was in Milestone 1's pair list as `equivalent` with score 3 until 2026-11-05, so its gaps were in the all-pairs baseline tables, though not the liquid sample. Pooled over all snapshots here, including it would raise the mean executable gap from {100 * df[df.window == 'night'].g_exec.mean():.2f}¢ to {100 * all_with[all_with.window == 'night'].g_exec.mean():.2f}¢ on the night and from {100 * df[df.window == 'baseline'].g_exec.mean():.2f}¢ to {100 * all_with[all_with.window == 'baseline'].g_exec.mean():.2f}¢ in the baseline. It produced {len(ep_wrong)} episodes.",
         "",
     ]
     TABLES.mkdir(parents=True, exist_ok=True)

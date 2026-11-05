@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run the long Kalshi pulls on the always-on host (see deploy_recorder.sh) and fetch results back.
 #
-#   scripts/remote_pull.sh user@host start    # push code, catalog, pairs and Kalshi checkpoints; start the pulls
+#   scripts/remote_pull.sh user@host start [--pairs-only]   # push code, catalog, pairs and Kalshi checkpoints; start the pulls
 #   scripts/remote_pull.sh user@host status   # progress from the host's checkpoints and logs
 #   scripts/remote_pull.sh user@host fetch    # copy new Kalshi price/trade files and checkpoints back
 #
@@ -13,6 +13,7 @@ set -euo pipefail
 
 HOST="${1:-${KPGAP_RECORDER_HOST:-}}"
 CMD="${2:-status}"
+PRICE_ARGS="${3:-}"  # --pairs-only limits the prices pull to paired markets (trades are always paired only)
 [[ -n "$HOST" ]] || { echo "usage: $0 user@host start|status|fetch" >&2; exit 2; }
 APP=/opt/kpgap-recorder
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -42,8 +43,8 @@ PY=\$(command -v python3.12 || command -v python3.11 || command -v python3)
 sudo systemctl reset-failed kpgap-pull 2>/dev/null || true
 sudo systemd-run --quiet --unit=kpgap-pull --uid="\$(id -un)" --working-directory=$APP \
   --setenv=PYTHONPATH=$APP/src \
-  /bin/bash -c '.venv/bin/python -u scripts/pull.py prices --venue kalshi --workers 5 >> logs/pull_prices_kalshi.log 2>&1;
-                .venv/bin/python -u scripts/pull.py trades --venue kalshi --pairs-only --workers 1 >> logs/pull_trades_kalshi.log 2>&1'
+  /bin/bash -c '.venv/bin/python -u scripts/pull.py prices --venue kalshi --workers 5 $PRICE_ARGS >> logs/pull_prices_kalshi.log 2>&1;
+                .venv/bin/python -u scripts/pull.py trades --venue kalshi --pairs-only --workers 1 --max-pages 1000 >> logs/pull_trades_kalshi.log 2>&1'
 sleep 3
 systemctl is-active kpgap-pull
 EOF

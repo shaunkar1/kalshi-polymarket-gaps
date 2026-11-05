@@ -1,3 +1,6 @@
+import pandas as pd
+
+from kpgap import matching, pull
 from kpgap.kalshi import parse_ts
 from kpgap.polymarket import outcome_prices, outcome_token_ids, parse_gamma_ts
 
@@ -24,3 +27,21 @@ def test_outcome_token_ids_v2_market_uses_position_ids():
 
 def test_outcome_prices_parses_json_encoded_strings():
     assert outcome_prices({"outcomePrices": '["1", "0"]'}) == [1.0, 0.0]
+
+
+def test_closed_market_repulled_only_if_it_closed_after_the_last_pull(tmp_path, monkeypatch):
+    monkeypatch.setattr(pull, "STATE", tmp_path)
+    ckpt = pull.Checkpoint("prices_1m", "kalshi")
+    ckpt.set("M", status="done", pulled_at="2026-10-29T00:00:00+00:00")
+    assert ckpt.needs_pull("M", False, 12, pd.Timestamp("2026-11-04", tz="UTC"))
+    assert not ckpt.needs_pull("M", False, 12, pd.Timestamp("2026-10-01", tz="UTC"))
+    assert ckpt.needs_pull("M", True, 12, pd.Timestamp("2027-10-01", tz="UTC"))
+    assert ckpt.needs_pull("other", False, 12, pd.Timestamp("2026-10-01", tz="UTC"))
+
+
+def test_kalshi_title_state_outranks_the_ticker():
+    assert matching._title_state("Will Republicans win the Senate race in Kentucky?") == "KY"
+    assert matching._title_state("Will Democrats win the governorship in West Virginia?") == "WV"
+    assert matching._title_state("Will Republicans win the Senate race in Arkansas?") == "AR"
+    assert matching._title_state("Which party will control the House?") is None
+    assert matching._title_state("Will the Democratic party win Washington, District of Columbia in the presidential election?") is None

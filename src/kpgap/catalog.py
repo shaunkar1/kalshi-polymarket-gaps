@@ -221,6 +221,14 @@ def pm_events(pm: Polymarket, tag_slug: str) -> Iterator[dict]:
                 break
 
 
+def pm_settle_ts(pm: Polymarket, condition_id: str) -> datetime | None:
+    """When the oracle settled the market: the resolved entry's last update on /v2/resolutions."""
+    for r in pm.resolutions(condition_id):
+        if r.get("status") == "resolved" and r.get("last_update_timestamp"):
+            return _dt(int(r["last_update_timestamp"]))
+    return None
+
+
 def pm_rows(event: dict[str, Any], category: str, pulled_at: datetime) -> Iterator[dict]:
     for m in event.get("markets") or []:
         end = m.get("closedTime") or m.get("endDate")
