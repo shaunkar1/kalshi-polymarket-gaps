@@ -30,32 +30,32 @@ from kpgap.polymarket import Polymarket
 LAKE = Path(__file__).resolve().parents[1] / "data" / "lake"
 
 
-def fill_pm_settlement(df: pd.DataFrame, known: pd.Series) -> pd.DataFrame:
+def fill_pm_settlement(df: pd.DataFrame, known: dict[str, pd.Timestamp]) -> pd.DataFrame:
     """Fill settle_ts for closed Polymarket markets. A settlement time found earlier is kept, so only new ones cost a call."""
-    df = df.copy()
-    pm_rows_ = df.venue == "polymarket"
-    df.loc[pm_rows_, "settle_ts"] = df.loc[pm_rows_, "market_id"].map(known).astype(df.settle_ts.dtype)
-    todo = df[pm_rows_ & (df.status != "open") & df.settle_ts.isna()]
+    is_pm = df.venue == "polymarket"
+    todo = [m for m in df[is_pm & (df.status != "open")].market_id if m not in known]
     print(f"polymarket settlement: {len(todo)} closed markets to look up", flush=True)
     pm = Polymarket(min_interval=0.06)
-    found = {}
-    for i, market_id in enumerate(todo.market_id, 1):
-        found[market_id] = pm_settle_ts(pm, market_id)
+    found = dict(known)
+    for i, market_id in enumerate(todo, 1):
+        if (ts := pm_settle_ts(pm, market_id)) is not None:
+            found[market_id] = ts
         if i % 500 == 0:
             print(f"  {i}/{len(todo)}", flush=True)
-    values = pd.Series(found, dtype="datetime64[us, UTC]").astype(df.settle_ts.dtype)
-    df.loc[todo.index, "settle_ts"] = todo.market_id.map(values)
-    print(f"polymarket settlement: {int(df[pm_rows_].settle_ts.notna().sum())} of {int(pm_rows_.sum())} markets have settle_ts", flush=True)
+    settle = [found.get(m) if pm_row else s for m, pm_row, s in zip(df.market_id, is_pm, df.settle_ts)]
+    df = df.copy()
+    df["settle_ts"] = pd.Series(pd.to_datetime(settle, utc=True), index=df.index).astype("datetime64[us, UTC]")
+    print(f"polymarket settlement: {int(df[is_pm].settle_ts.notna().sum())} of {int(is_pm.sum())} markets have settle_ts", flush=True)
     return df
 
 
-def known_settlements() -> pd.Series:
+def known_settlements() -> dict[str, pd.Timestamp]:
     path = LAKE / "markets.parquet"
     if not path.exists():
-        return pd.Series(dtype="datetime64[us, UTC]")
+        return {}
     old = schema.read(path)
     old = old[(old.venue == "polymarket") & old.settle_ts.notna()]
-    return old.set_index("market_id").settle_ts
+    return dict(zip(old.market_id, old.settle_ts))
 
 
 def main() -> None:

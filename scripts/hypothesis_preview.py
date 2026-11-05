@@ -116,9 +116,14 @@ def h3(days: pd.DataFrame) -> list[str]:
         return float(np.average(b.norm_gap, weights=b.minutes)) if len(b) else np.nan
 
     near = []
-    for c, g in d.groupby("category"):
+    election_year = d.pair_id.str.extract(r"-(?:20)?(\d\d)-", expand=False)
+    groups = list(d.groupby("category")) + [
+        (f"election, 20{y} only", d[(d.category == "election") & (election_year == y)]) for y in ("24", "26")
+    ]
+    for c, g in groups:
         far, close = bucket_gap(g, 30, np.inf), bucket_gap(g, 0, 1)
         near.append(f"| {c} | {100 * far:.2f} | {100 * close:.2f} | {'shrinks' if close < far else 'grows'} |")
+    e24, e26 = groups[-2][1], groups[-1][1]
     return [
         "## H3 preview: trends in the price-normalized gap",
         "",
@@ -136,9 +141,13 @@ def h3(days: pd.DataFrame) -> list[str]:
         "|---|---|---|---|",
         *near,
         "",
-        "Scheduled-data markets (Fed, CPI) tighten as resolution approaches. Election and shutdown gaps widen in the final "
-        "day, when news arrives fast and one venue's quotes lag the other's. On those pairs the near-resolution part of H3 "
-        "fails as stated, so it should be tested separately on scheduled vs. news-driven events.",
+        "Scheduled-data markets (Fed, CPI) tighten as resolution approaches. Elections split by cycle on the same 1-minute "
+        f"midpoints: gaps widened into the final day in 2024 ({100 * bucket_gap(e24, 30, np.inf):.1f} to {100 * bucket_gap(e24, 0, 1):.1f}, "
+        f"with only {int((e24.days_to_resolution >= 30).sum())} pair-days in the far bucket) and narrowed in 2026 "
+        f"({100 * bucket_gap(e26, 30, np.inf):.1f} to {100 * bucket_gap(e26, 0, 1):.1f}), so the pooled election row's rise comes "
+        "from 2024 alone. The recorded 2026 order books agree ([election night](election_night.md)). Shutdown gaps still "
+        "widen, on 9 pairs. The near-resolution part of H3 therefore holds for scheduled events and the 2026 elections and "
+        "fails for the 2024 elections and shutdowns, so it should be tested separately by event type and by cycle.",
         "",
     ]
 

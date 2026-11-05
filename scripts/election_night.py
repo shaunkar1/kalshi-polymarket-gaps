@@ -715,8 +715,8 @@ def write_report(r: dict) -> None:
         f"- **Gaps did not widen on election night; executable gaps narrowed.** On liquid contested pairs the mean executable gap fell from "
         f"{100 * ch['contested exec']['baseline']:.2f}¢ in the baseline to {100 * ch['contested exec']['night']:.2f}¢ on the night, a within-pair change of "
         f"{fmt_ci(ch['contested exec'])}¢. The price-normalized gap was flat: {100 * ch['contested norm']['baseline']:.2f} to {100 * ch['contested norm']['night']:.2f} (×100), change {fmt_ci(ch['contested norm'])}.",
-        f"- **The recorded data do not confirm Milestone 1's widening (6.6 to 15.8).** The normalized gap on recorded books is {dtr_week['normalized gap (×100)']:.2f} at 1-7 days and {dtr_day['normalized gap (×100)']:.2f} in the last day. "
-        "Milestone 1's <1d election bucket contains only 2024 pair-days (Nov 5-7, 2024) built from 1-minute midpoints, so the two numbers differ in both year and data source, and this comparison can't separate those. Its widening may be a 2024 effect, a phantom-midpoint effect or both.",
+        f"- **The recorded data do not confirm Milestone 1's widening (6.6 to 15.8), which comes only from 2024.** The normalized gap on recorded books is {dtr_week['normalized gap (×100)']:.2f} at 1-7 days and {dtr_day['normalized gap (×100)']:.2f} in the last day. "
+        "Milestone 1's <1d election bucket held only 2024 pair-days (Nov 5-7, 2024). With the pull now running through settlement, the same 1-minute midpoints give 3.52 in the last day of 2026 against 15.83 in 2024. That is close to the recorded books, so the data source is not the cause and the widening is specific to 2024. This can't tell whether it was a real lag or empty 2024 books producing phantom midpoints.",
         f"- **No venue consistently moved first, and the answer depends on the move.** Most price discovery lands in the same 45 s snapshot (mid-change correlation {ccf[0]:.2f}). Ordinary moves lean slightly to Kalshi: correlation {ccf[1]:.2f} with Kalshi one snapshot ahead and {ccf[-1]:.2f} with Polymarket ahead (+1..3 minus −1..3 asymmetry {asym['stat']:+.3f}, CI {asym['lo']:+.3f} to {asym['hi']:+.3f}). "
         f"In {ln['events']} swings of ≥5¢ across {ln['races']} races, Kalshi crossed the halfway level first {ln['kalshi_first']} times, Polymarket {ln['pm_first']}, with {ln['tie']} ties (mean {ln['mean']:+.0f} s, CI {ln['lo']:+.0f} to {ln['hi']:+.0f}; positive means Kalshi first). "
         f"On the move to a final 90¢ for the winner, Polymarket was first in {lc['pm_first']} of {lc['events']} races and Kalshi in {lc['kalshi_first']} (median {lc['median']:+.0f} s; the mean's CI, {lc['lo']:+.0f} to {lc['hi']:+.0f} s, spans zero).",
@@ -753,7 +753,7 @@ def write_report(r: dict) -> None:
             ("contested: normalized (×100)", "contested norm", 100), ("chamber: exec gap (¢)", "chamber exec", 100),
         ]]).to_markdown(index=False),
         "",
-        "By time to each pair's first close (liquid pairs). Compare Milestone 1's election row: 6.60 above 30 days (mostly 2026 pair-days), 4.05 at 7-30 days, 6.47 at 1-7 days (352 of 400 pair-days from 2024) and 15.83 under 1 day (all 2024):",
+        "By time to each pair's first close (liquid pairs). Compare the 1-minute baseline as refreshed on 2026-11-05: 2026 pair-days give 6.81 above 30 days, 3.31 at 7-30 days, 3.79 at 1-7 days and 3.52 under 1 day, and 2024 pair-days give 3.98, 5.09, 6.85 and 15.83. Milestone 1's original election row (6.60, 4.05, 6.47, 15.83) ended before the 2026 settlements, so its last bucket was all 2024:",
         "",
         dtr.to_markdown(index=False),
         "",

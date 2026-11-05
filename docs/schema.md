@@ -19,7 +19,7 @@ The tables live as parquet files under `data/lake/`. That directory is not commi
 | `category` | fed, election, shutdown, cpi (from discovery rules in `kpgap.catalog`) | same |
 | `title`, `outcome`, `rules` | title, yes_sub_title, rules_primary + rules_secondary | question, groupItemTitle, description |
 | `yes_token_id`, `no_token_id` | null | CLOB asset ids |
-| `open_ts`, `close_ts`, `settle_ts` | open_time, close_time, settlement_ts | startDate, closedTime (or endDate), null |
+| `open_ts`, `close_ts`, `settle_ts` | open_time, close_time, settlement_ts | startDate, closedTime (or endDate), `/v2/resolutions` last_update_timestamp |
 | `status` | open, closed, settled | open, closed |
 | `result` | 1 or 0 from `result` | `outcomePrices[0]` once closed |
 | `volume_contracts` / `volume_usd` | volume_fp / null | null / volumeNum |
