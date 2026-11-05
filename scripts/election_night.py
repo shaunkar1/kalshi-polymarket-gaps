@@ -244,8 +244,8 @@ def gap_rows(df: pd.DataFrame) -> pd.DataFrame:
                 "mean exec gap (¢)": round(100 * d.g_exec.mean(), 2),
                 "≥1¢": f"{(d.g_exec >= 0.01).mean():.1%}", "≥3¢": f"{(d.g_exec >= 0.03).mean():.1%}",
                 "≥5¢": f"{(d.g_exec >= 0.05).mean():.1%}",
-                "mean |mid gap| (¢)": round(100 * d.abs_mid_gap.mean(), 2),
-                "median |mid gap| (¢)": round(100 * d.abs_mid_gap.median(), 2),
+                "mean abs. mid gap (¢)": round(100 * d.abs_mid_gap.mean(), 2),
+                "median abs. mid gap (¢)": round(100 * d.abs_mid_gap.median(), 2),
                 "normalized gap (×100)": round(100 * d.norm_gap.mean(), 2),
             })
     return pd.DataFrame(rows)
@@ -745,7 +745,7 @@ def write_report(r: dict) -> None:
             "share of pairs up": f"{ch[key]['share_up']:.0%}",
         } for name, key, scale in [
             ("liquid: exec gap (¢)", "liquid exec", 100), ("liquid: normalized (×100)", "liquid norm", 100),
-            ("contested: exec gap (¢)", "contested exec", 100), ("contested: |mid gap| (¢)", "contested mid", 100),
+            ("contested: exec gap (¢)", "contested exec", 100), ("contested: abs. mid gap (¢)", "contested mid", 100),
             ("contested: normalized (×100)", "contested norm", 100), ("chamber: exec gap (¢)", "chamber exec", 100),
         ]]).to_markdown(index=False),
         "",
@@ -789,7 +789,7 @@ def write_report(r: dict) -> None:
         r["arb"].to_markdown(index=False),
         "",
         f"Dollar totals overstate capacity, because a run that flickers off and on re-enters against the same resting orders, and a race's D and R pairs are nearly the same trade. Read the per-contract columns. "
-        f"Among night entries whose gap was still ≥1¢ one snapshot later ({len(kept)} of {len(night_ep)}), net is {per(kept, 'net_per'):+.2f}¢ per contract and ${kept.net.sum():,.0f} in total. "
+        f"Among night entries whose gap was still ≥1¢ one snapshot later ({len(kept)} of {len(night_ep)}), net is {per(kept, 'net_per'):+.2f}¢ per contract and {'-' if kept.net.sum() < 0 else ''}${abs(kept.net.sum()):,.0f} in total. "
         f"Not included: carry and interest (about 0.08¢ per contract per week at 4%, and most positions here settled within days), rebalancing, and fills beyond the top level. Gamma shows only the current fee configuration, so past fee status is assumed unchanged. "
         f"Polymarket's taker rebate is ignored, and the 4 chamber pairs' holding rewards are not counted. {len(open_ep)} episodes on the open Mississippi pairs are excluded (mean entry gap {100 * open_ep.gap.mean():.2f}¢).",
         "",
@@ -797,7 +797,7 @@ def write_report(r: dict) -> None:
         "",
         "## 5. Resolution consistency",
         "",
-        f"Status as of {fetched[:16].replace('T', ' ')}Z.",
+        f"Status as of {fetched[:10]}.",
         "",
         f"- **Settled:** {len(res['done'])} of {len(res['sample'])} sample pairs, with {len(res['disagree'])} disagreements. Each of the {len(res['race_sum'])} settled races paid exactly one of D and R on Kalshi, and none of the Polymarket resolutions was disputed.",
         "- **Rules:** Kalshi pays on the party sworn in or inaugurated, with accelerated determination once media organizations project a winner. Polymarket pays once AP, Fox and NBC all call the race, otherwise on certification. These can differ in principle, but no settled race split, including the chamber pairs with their different majority and Speaker rules. One election with no split doesn't show the risk is absent.",
