@@ -33,8 +33,12 @@ class Params:
 
 
 def add_gaps(df: pd.DataFrame, params: Params, superset: str = "") -> pd.DataFrame:
-    """`superset`: '' for two-sided pairs, else the venue whose YES contains the other's."""
-    h = params.pm_half_spread
+    """`superset`: '' for two-sided pairs, else the venue whose YES contains the other's.
+
+    A `pm_h` column, if present, gives the Polymarket half-spread per minute instead of the flat
+    `params.pm_half_spread`.
+    """
+    h = df["pm_h"] if "pm_h" in df.columns else params.pm_half_spread
     df = df.copy()
     df["gap_buy_k"] = (df.p_mid - h) - df.k_ask
     df["gap_buy_p"] = df.k_bid - (df.p_mid + h)
@@ -72,7 +76,7 @@ def episodes(df: pd.DataFrame, params: Params) -> pd.DataFrame:
     consecutive = np.r_[False, (np.diff(ts) == np.timedelta64(60, "s"))]
     new = on & ~(np.r_[False, on[:-1]] & consecutive)
     episode_id = np.cumsum(new)
-    sub = df.loc[on].assign(episode=episode_id[on])
+    sub = df.loc[on].assign(episode=episode_id[on], gap_mid_abs=df.gap_mid.abs()[on])
     agg = sub.groupby("episode").agg(
         start=("ts", "first"),
         end=("ts", "last"),
@@ -80,6 +84,8 @@ def episodes(df: pd.DataFrame, params: Params) -> pd.DataFrame:
         gap_entry=("g_exec", "first"),
         gap_median=("g_exec", "median"),
         gap_max=("g_exec", "max"),
+        gap_mid_mean=("gap_mid_abs", "mean"),
+        gap_mid_median=("gap_mid_abs", "median"),
         direction=("direction", "first"),
         k_ask_entry=("k_ask", "first"),
         k_bid_entry=("k_bid", "first"),
