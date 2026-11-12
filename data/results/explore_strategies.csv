@@ -1,0 +1,4 @@
+strategy,trades,total_$,worst_drawdown_$
+trade every gap,20469,2301.0,-4264.0
+only when expected edge > 0,3333,3651.0,-1108.0
+"same, with a $10k bankroll",1738,1934.0,-487.0

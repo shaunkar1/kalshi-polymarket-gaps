@@ -243,10 +243,9 @@ def make_figures(stats: pd.DataFrame, days: pd.DataFrame, eps: pd.DataFrame, his
         if hist[c].sum():
             cdf = np.cumsum(hist[c]) / hist[c].sum()
             ax.plot(centers, 1 - cdf, color=COLORS[c], label=c)
-            i = np.searchsorted(centers, 2.25)  # curves are well separated here
-            ax.annotate(c, (centers[i], 1 - cdf[i]), xytext=(5, 3), textcoords="offset points", color=INK2, fontsize=9)
-    ax.set(xlim=(0, 15), ylim=(0, 1), xlabel="|Polymarket mid − Kalshi mid| (¢)", ylabel="share of pair-minutes above x")
-    ax.set_title("How often the venues' midpoints differ by more than x (liquid equivalent pairs)")
+    ax.set(xlim=(0, 15), ylim=(0, 1), xlabel="|Polymarket mid − Kalshi mid| (¢)",
+           ylabel="share of pair-minutes above x\n(liquid equivalent pairs)")
+    ax.set_title("How often the venues' midpoints differ by more than x")
     ax.legend(loc="upper right")
     fig.tight_layout(); fig.savefig(FIGS / "fig1_gap_exceedance.png", dpi=160); plt.close(fig)
 
