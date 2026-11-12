@@ -119,7 +119,7 @@ The Milestone 1 preview used a flat 3¢ benchmark and found 62% below cost. The 
 
 ### 6.2 What the gap pays for
 
-Table 3 splits the quoted gap at each episode's first minute into its costs. Whatever is left is the *unexplained* part, the edge a trader would keep in expectation.
+Table 1 splits the quoted gap at each episode's first minute into its costs. Whatever is left is the *unexplained* part, the edge a trader would keep in expectation.
 
 | category | quoted gap | spread crossing | fees | lock-up | latency (5 s) | resolution risk | unexplained | episodes with unexplained > 0 |
 |---|---|---|---|---|---|---|---|---|
@@ -130,7 +130,7 @@ Table 3 splits the quoted gap at each episode's first minute into its costs. Wha
 | all liquid | 3.86 | 1.89 | 1.40 | 0.70 | 0.06 | 1.32 | −1.54 | 11.5% |
 | persistent (≥ 60 min) | 4.22 | 1.78 | 1.38 | 0.84 | 0.06 | 1.37 | −1.24 | 17.3% |
 
-*Table 3. Decomposition of the quoted gap at episode entry, ¢ per contract, means over liquid episodes. Ramps add 0.02¢ to every row.*
+*Table 1. Decomposition of the quoted gap at episode entry, ¢ per contract, means over liquid episodes. Ramps add 0.02¢ to every row.*
 
 **Spreads and fees.** Crossing both spreads takes about half of the average quoted gap, and fees take another third. Kalshi's fee peaks at 1.75¢ at a 50¢ price, and Polymarket's new fees add up to 1.25¢ more.
 
@@ -155,7 +155,7 @@ Table 3 splits the quoted gap at each episode's first minute into its costs. Wha
 | elections, 2024 | 7,699 | 2.66 | −0.69 | +0.77 | 70.7% | 2,447 |
 | elections, 2026 | 56,767 | 4.01 | −1.93 | −0.45 | 34.1% | −1,216 |
 
-*Table 4. Net P&L per contract. Depth-capped dollars trade min(100, 10% of the smaller venue's volume during the episode) contracts per episode.*
+*Table 2. Net P&L per contract. Depth-capped dollars trade min(100, 10% of the smaller venue's volume during the episode) contracts per episode.*
 
 **Overall.** The realized edge is close to zero, and the dollars are trivial. Over two years, every liquid episode traded at the size its books could plausibly absorb made about $2,300 in total. In the most favorable case, filled at Polymarket's midpoint with no spread, the total is $8,000.
 
@@ -227,7 +227,7 @@ The median break-even gap by category and days to settlement is shown below. It 
 | election | 2.85 | 3.02 | 3.04 | 4.15 | 1.0–1.5 |
 | shutdown | 2.12 | 2.98 | 3.03 | 3.58 | 1.1–1.5 |
 
-*Table 5. Median break-even gap and median executable gap at entry, ¢ per contract.*
+*Table 3. Median break-even gap and median executable gap at entry, ¢ per contract.*
 
 The typical executable gap is well below the break-even in every cell, at roughly 35–65% of it. Break-even is lowest 1–30 days before a Fed decision, at about 1.8–1.9¢. Elections more than a month out need over 4¢, because capital is locked for months and Polymarket's 2026 political markets charge fees.
 

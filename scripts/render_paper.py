@@ -44,7 +44,8 @@ def inline(text: str) -> str:
 
 
 def table(lines: list[str]) -> Table:
-    rows = [[c.strip() for c in ln.strip().strip("|").split("|")] for ln in lines if not re.match(r"^\|?\s*:?-{2,}", ln.strip())]
+    rows = [[c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", ln.strip().strip("|"))]
+            for ln in lines if not re.match(r"^\|?\s*:?-{2,}", ln.strip())]
     data = [[Paragraph(f"<b>{inline(c)}</b>" if i == 0 else inline(c), SMALL) for c in r] for i, r in enumerate(rows)]
     n = max(len(r) for r in rows)
     first = 0.24 if n > 4 else 0.34
