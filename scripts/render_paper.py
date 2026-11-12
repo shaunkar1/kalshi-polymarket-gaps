@@ -91,7 +91,7 @@ def build(src: Path, out: Path) -> None:
             if first_heading and level == 1:
                 story.append(Paragraph(inline(m.group(2)), TITLE)); first_heading = False
             else:
-                story.append(Paragraph(inline(m.group(2)), H[min(level, 3) if level > 1 else 1] if level > 1 else H[1]))
+                story.append(Paragraph(inline(m.group(2)), H[min(level - 1, 3)]))
             i += 1; continue
         m = re.match(r"^!\[([^\]]*)\]\(([^)]+)\)", s)
         if m:

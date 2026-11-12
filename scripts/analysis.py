@@ -244,6 +244,48 @@ def h3() -> list[str]:
     ]
 
 
+# ---------------------------------------------------------------- regulatory and market-structure dates
+
+EVENTS = [("2026-03-30", "Polymarket Fee Structure V2 (taker fees on new markets)"),
+          ("2026-04-08", "Polymarket US lists Fed and CPI markets"),
+          ("2026-04-28", "Polymarket CLOB V2 / pUSD cutover")]
+
+
+def events() -> list[str]:
+    """Level shift in the normalized gap around each date: pair-days within ±21 days, pair fixed effects,
+    days-to-resolution bucket dummies, standard errors clustered by pair."""
+    d = pd.read_csv(RESULTS / "pair_days.csv")
+    d = d[d.liquid & d.norm_gap.notna() & (d.minutes > 0)].copy()
+    d["day"] = pd.to_datetime(d.day, utc=True)
+    d["dtr"] = pd.cut(d.days_to_resolution, [-np.inf, 1, 7, 30, np.inf], labels=["lt1", "d1_7", "d7_30", "gt30"])
+    d["y"] = 100 * d.norm_gap
+    rows = []
+    for date, label in EVENTS:
+        t = pd.Timestamp(date, tz="UTC")
+        for name, sub in [("Fed and CPI", d[d.category.isin(["fed", "cpi"])]), ("all categories", d)]:
+            w = sub[(sub.day >= t - pd.Timedelta(days=21)) & (sub.day < t + pd.Timedelta(days=21))].copy()
+            w["post"] = (w.day >= t).astype(float)
+            both = w.groupby("pair_id").post.agg(["min", "max"])
+            w = w[w.pair_id.isin(both[(both["min"] == 0) & (both["max"] == 1)].index)]
+            if w.pair_id.nunique() < 5:
+                continue
+            fit = cluster_ols("y ~ post + C(dtr) + C(pair_id)", w, weights=w.minutes.to_numpy(float))
+            b, se = fit.params["post"], fit.bse["post"]
+            rows.append({"date": date, "event": label, "sample": name, "pairs": w.pair_id.nunique(),
+                         "shift in normalized gap (×100)": f"{b:+.2f}", "s.e.": f"{se:.2f}", "two-sided p": f"{2 * st.norm.sf(abs(b / se)):.3f}"})
+    return [
+        "## Gap shifts around market-structure dates",
+        "",
+        "For each date, pair-days of liquid pairs within 21 days either side, for pairs observed on both sides. "
+        "The normalized gap (×100) is regressed on a post-date dummy with pair fixed effects and days-to-resolution "
+        "bucket dummies, standard errors clustered by pair. The first two dates are nine days apart, so their windows overlap. "
+        "Dates are from [regulatory_timeline.md](../regulatory_timeline.md).",
+        "",
+        md(pd.DataFrame(rows)) if rows else "No date had enough pairs on both sides.",
+        "",
+    ]
+
+
 # ---------------------------------------------------------------- net P&L, decomposition, break-even
 
 def net_tables(e: pd.DataFrame) -> list[str]:
@@ -267,6 +309,10 @@ def net_tables(e: pd.DataFrame) -> list[str]:
     rows += [row("persistent only", liq[liq.persistent]), row("all liquid", liq)]
     period = liq.assign(period=np.where(pd.to_datetime(liq.start, utc=True) < pd.Timestamp("2026-03-30", tz="UTC"), "before 2026-03-30", "from 2026-03-30"))
     rows += [row(p, g) for p, g in period.groupby("period")]
+    rows += [row(f"equivalent, {p}", g) for p, g in period[period.label == "equivalent"].groupby("period")]
+    lo = derive(liq[liq.label == "equivalent"], Scenario(pm_legacy_fees=False))
+    lo = lo[pd.to_datetime(lo.start, utc=True) >= pd.Timestamp("2026-03-30", tz="UTC")]
+    rows += [row("equivalent, from 2026-03-30, older Polymarket markets never charged", lo)]
     el = liq[liq.category == "election"]
     cyc = el.pair_id.str.extract(r"-(?:20)?(\d\d)-", expand=False)
     rows += [row(f"election 20{y}", el[cyc == y]) for y in ("24", "26")]
@@ -532,6 +578,7 @@ def main() -> None:
     lines += h1(e)
     lines += h2(e, stats)
     lines += h3()
+    lines += events()
     lines += net_tables(e)
     dec_lines, dec_liq = decomposition(e)
     lines += dec_lines

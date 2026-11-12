@@ -1,0 +1,299 @@
+# Arbitrage or Compensation? Price Gaps Between Kalshi and Polymarket
+
+Shaun Karani · Milestone 2 / final paper · 12 November 2026
+
+## Abstract
+
+We ask whether price gaps between matched Kalshi and Polymarket contracts are arbitrage or payment for costs and risks. The data cover 636 pairs (Fed decisions, CPI, government shutdowns and US elections, 2024–2026), each scored for resolution-divergence risk before any gap was measured, plus 55.7M aligned pair-minutes, 9.9M trades and a live order-book recorder. We build a net-P&L engine that charges fees by period, the cost of crossing both spreads, capital lock-up until each venue settles, execution latency, and the risk that the two venues resolve the same event differently.
+
+**Gaps are common.** An executable gap of 1¢ or more appears in 39% of minutes on liquid pairs.
+
+**Most do not survive costs.** Against fees and lock-up alone, the pre-registered H1 test is inconclusive: 46% of gap-minutes fall below cost (95% CI 42–51%). Once execution and resolution risk are priced, only 11.5% of episodes have a positive expected edge. The average quoted gap is 3.9¢, against 5.4¢ to capture it. Holding every liquid episode to settlement earns 0.14¢ per contract (−0.19¢ on pairs with the same payoff), or about $2,300 over two years at a size the books could absorb.
+
+**Hypotheses.** Gaps shrink over calendar time and toward resolution (H3 supported). The divergence-risk score predicts gap size within elections and CPI, but misses the pre-registered pooled test (H2 not supported).
+
+The gaps are mostly compensation for costs and risk, not free money.
+
+## 1. Introduction
+
+Kalshi and Polymarket often list contracts on the same event: the next FOMC decision, a CPI print, a government shutdown, a Senate race. The two venues regularly quote different prices for what looks like the same $1 claim. If a trader can buy YES on one venue and NO on the other for less than $1 combined, the difference looks like riskless profit. This paper asks whether those gaps are real arbitrage, or payment for the costs and risks a trader bears to collect them.
+
+The question matters for anyone using prediction-market prices as probabilities. If gaps are free money left on the table, cross-venue prices are a noisy signal and the markets are not integrated. If gaps are the price of fees, capital lock-up, execution delay and the chance that the two venues settle the same event differently, then the markets may be as integrated as their frictions allow.
+
+We match 636 Kalshi–Polymarket pairs across four categories (Fed decisions, CPI, shutdowns and US elections, 2024–2026). Every pair is scored on a 0–3 resolution-divergence rubric before any gap is computed. We build a 1-minute price panel of 55.7M pair-minutes, and add 9.9M trades and a live order-book recorder. A net-P&L engine charges each trade the fees in force on that date, the cost of crossing both spreads, capital locked until each venue actually settles, a latency penalty and a haircut for inconsistent resolution. Three hypotheses were pre-registered before the data were examined.
+
+The main findings:
+
+1. **Gaps are common but mostly smaller than what it costs to capture them.** At an episode's first minute, the average quoted gap on liquid pairs is 3.9¢. Crossing both spreads costs 1.9¢, fees 1.4¢, lock-up 0.7¢, resolution risk 1.3¢ and a 5-second delay 0.06¢. Only 11.5% of episodes have a positive expected edge.
+2. **The pre-registered H1 test is inconclusive.** It measures the gap against fees and lock-up only. On that basis, 46% of gap-minutes fall below cost, with a 95% CI of 42–51% that includes 50%. The rest of the gap is roughly what the risk of inconsistent resolution is worth.
+3. **Realized profits are close to zero and could not be scaled.** On pairs with the same payoff, holding each episode to settlement loses 0.19¢ per contract. Entering 1, 5 or 15 minutes late loses more: 0.34¢, 0.50¢ and 0.60¢. Capped at 10% of each episode's traded volume, all liquid episodes together made about $2,300 over 2024–2026.
+4. **Polymarket's March 2026 fees made a near-zero edge negative.** On equivalent pairs, realized net P&L was +0.10¢ per contract before 30 March 2026. Afterwards it was −0.56¢, as fees rose from 1.1¢ to 1.8¢. If older markets were never charged, it was about zero (+0.03¢).
+5. **Gaps shrink over time and toward resolution (H3 supported).** The divergence-risk rubric predicts persistent gap size in the episode regression and within elections and CPI. It misses the pooled pair-level test and the 1.5× effect-size threshold, so H2 is not supported under the pre-registered rule.
+
+The largest gaps in the data (59–98¢) are not arbitrage at all. They are bets on how two differently worded contracts will resolve.
+
+## 2. Institutional background
+
+**The venues.** Kalshi is a CFTC-designated contract market (since November 2020) that trades in US dollars. Its taker fee is `0.07·C·P(1−P)` per order, rounded up to the cent, so it peaks at 1.75¢ per contract at a 50¢ price. Polymarket's international venue runs an off-chain order book that settles on Polygon in stablecoins. US persons have been barred since the CFTC's January 2022 order. Polymarket charged no trading fees on these categories until **30 March 2026**, when "Fee Structure V2" set `rate·p(1−p)` taker fees on fee-enabled markets: 5% for economics and 4% for politics. Today 241 of our 628 Polymarket markets carry a non-zero fee rate: 84 created after the change and 157 older markets switched on at an unknown date. Kalshi pays interest on cash and positions from 10 October 2024 (3.25–4.05% APY); Polymarket pays a 4% holding reward on a few long-dated political markets.
+
+**The trade.** Buy YES on the venue where it is cheaper and NO on the other. Both legs are fully collateralized and neither venue nets against the other, so the trader commits about $1 per contract pair until *both* venues settle. Exactly one leg pays $1 if the venues resolve the event the same way. If they resolve it differently, both legs can lose.
+
+**Settlement differs.** Kalshi settles minutes to hours after a determination, but some markets settle much later; the 2024 presidential contract paid on inauguration day, 75 days after Polymarket resolved. Polymarket resolves through UMA's optimistic oracle (a 2-hour challenge window, 4–6 days if disputed). Contract wording also differs: "shut down *on* Feb 14" is not "a new shutdown *by* Feb 14". Our dispute catalogue documents 15 cases, 8 of which diverged across venues.
+
+**Regulation.** Kalshi could not list election contracts until a September 2024 court ruling, so 2024 election pairs only overlap from October 2024. The full timeline, from Kalshi's 2020 designation to the CFTC's October 2026 swap-definition proposal, is in [regulatory_timeline.md](regulatory_timeline.md). Section 7 summarizes what it implies for the gaps.
+
+## 3. Data
+
+All data come from public APIs; the [data appendix](data_appendix.md) lists sources, coverage and counts.
+
+- **Catalog and pairs.** 14,007 markets (6,519 Kalshi, 7,488 Polymarket) in the four categories. Rule-based matching plus hand review gives 636 pairs: 456 *equivalent* (same payoff), 176 *subset* (one venue's YES implies the other's) and 4 *mismatched*. Each pair carries a rationale and four rubric flags: wording, source, timing and oracle. The score R = min(3, sum of flags) was frozen before any gap statistic was computed.
+- **Prices.** Kalshi 1-minute candles give bid, ask and last. Polymarket's price history gives a 1-minute midpoint, but only in windows of 15 days or less. In total: 57.1M Kalshi and 727.9M Polymarket price rows.
+- **Trades.** 4.76M Kalshi fills and 5.18M Polymarket fills (Data API, and on-chain fills before 2026). They cover every paired market, except 3 Polymarket markets truncated at 300k fills.
+- **Order books.** A recorder on an always-on server has snapshotted the top 10 levels of every open pair on both venues about every 45 seconds since 28 October 2026. That covers the 3 November 2026 midterms.
+- **Panel.** Each pair is aligned on a 1-minute grid. Each side's last observation is carried forward for at most 60 minutes, and Polymarket's placeholder 0.50 midpoints from empty books are dropped. 613 pairs overlap on both venues, giving 38,706 pair-days.
+- **Main sample.** The *liquid* pairs: at least 25,000 Kalshi contracts and $100,000 of Polymarket volume. That is 305 pairs (257 equivalent): 157 election, 82 Fed, 57 CPI and 9 shutdown pairs, covering 25,207 pair-days.
+
+## 4. Gaps before costs
+
+For each pair-minute, the *quoted gap* is |mid_K − mid_P|. The *executable gap* buys YES on the cheaper venue at its ask and sells it on the other at its bid:
+
+`g_exec = max(bid_K − ask_P, bid_P − ask_K, 0)`
+
+Polymarket's historical bid and ask are not observed. They are estimated as the midpoint ± the median effective half-spread of that pair's fills in that month: |fill price − minute midpoint|. On the 648 market-days where the recorder also observed the book, this estimate has the same median as the quoted half-spread (0.5¢), with a rank correlation of 0.70. For subset pairs only one direction counts, because the subset contract should never trade above the superset. An **episode** is a run of consecutive minutes with `g_exec ≥ 1¢`; it is *persistent* if it lasts at least an hour.
+
+Milestone 1 established the pre-cost picture, which is unchanged here:
+- **Frequency.** Gaps are frequent but small. On liquid equivalent pairs the mean quoted gap is 2.4¢. An executable gap of at least 1¢ appears in 39% of minutes, at least 3¢ in 15% and at least 5¢ in 5%.
+- **Duration.** Episodes last a median 35 minutes.
+- **By category.** Fed and CPI pairs are the tightest; elections and shutdowns the widest (Figure 1).
+- **Divergent resolution.** Seven pairs resolved inconsistently: four shutdown pairs whose wording differed, and three CPI pairs tied to the October 2025 print that was never published. Their gaps reached 59–98¢.
+
+![Figure 1. Share of minutes with a quoted gap above each threshold, liquid equivalent pairs (Milestone 1).](figures/fig1_gap_exceedance.png)
+
+## 5. The net-P&L engine
+
+The engine implements the [cost model](cost_model.md) for every episode and every gap-minute. Amounts are dollars per contract pair for a 100-contract order. All code is in `src/kpgap/netpnl.py`.
+
+| component | how it is charged | source |
+|---|---|---|
+| Spread crossing | Kalshi at its ask or bid. Polymarket at mid ± the pair-month effective half-spread from fills. | candles; 3.2M Polymarket fills |
+| Kalshi fee | `ceil_cent(0.07·C·P(1−P))` per order. Maker variant: 0.0175 on Fed and CPI series from 2025-07-08. | fee schedules 2023–2026 |
+| Polymarket fee | `rate·p(1−p)`, using each market's current Gamma fee schedule. Zero before 2026-01-05. Older markets are charged from 2026-03-30 in the base case and never in a sensitivity case. | Gamma, 628 markets |
+| Lock-up | Each leg's cash outlay × (3-month T-bill − Kalshi interest, or Polymarket holding reward) × time until *that venue* settles | FRED DTB3; observed settlement times |
+| Ramps and gas | Rebalancing half the payout across venues at 2.0 + 2.5 bps; gas is zero with a relayer wallet | bridge quotes |
+| Latency | The gap closes by 0.20–0.27¢ on average in the minute after an episode starts. A delay of δ seconds costs that closure × E\|Δp(δ)\|/E\|Δp(60 s)\|, measured from same-side trades: 0.22 at 2 s, 0.30 at 5 s, 0.41 at 10 s. | 1-minute panel; trades |
+| Resolution risk | If the venues resolve inconsistently, both legs lose, so the trade is worth `g − π_R`. π_R is estimated from our closed pairs: the Jeffreys posterior per rubric score, pooled to be non-decreasing in R. π = 0.71% at R = 0 and 1.46% at R ≥ 1 (7 inconsistent outcomes in 581 pairs). | closed pairs |
+| Depth | Size is capped at 10% of the smaller venue's traded volume during the episode | trades |
+
+The **break-even gap** is the sum of fees, lock-up, ramps, latency (base case 5 s) and π_R. The **expected net edge** of an episode is its executable gap at the first minute minus the break-even. The **realized net P&L** instead holds the trade to settlement and pays each leg on that venue's actual outcome. It is defined for closed pairs only, and it replaces the risk haircut with what actually happened.
+
+## 6. Results
+
+All results use the liquid sample unless stated. Every table is generated by `scripts/analysis.py` into [final_tables.md](results/final_tables.md).
+
+### 6.1 H1: do gross gaps fall below all-in costs?
+
+The pre-registered test counts *gap-minutes*, minutes with an executable gap of at least 1¢. For each, it asks whether the gap is no larger than the all-in cost `c` of trading at that minute. `c` covers fees, lock-up net of interest, and ramps. As registered, it excludes latency and resolution risk. H1 is supported if the share of gap-minutes with `g_exec ≤ c` is above 50% and the lower bound of a pair-bootstrap 95% CI also clears 50%.
+
+| sample | pairs | gap-minutes | share with g_exec ≤ c | 95% CI | verdict |
+|---|---|---|---|---|---|
+| liquid, equivalent (main) | 250 | 12.29M | 46.3% | [42.2%, 50.5%] | inconclusive |
+| liquid, all labels | 271 | 12.40M | 46.0% | [41.8%, 50.3%] | inconclusive |
+| all pairs | 497 | 16.05M | 46.2% | [41.6%, 50.5%] | inconclusive |
+
+**H1 is inconclusive under the pre-registered rule.** The CI straddles 50%, and the median of `g_exec / c` is 1.06, just above the registered target of 1. On fees and lock-up alone, about half the gap-minutes would pay. Counted by episode rather than by minute, 58% of episodes have a median gap at or below their entry cost.
+
+In every category, more gap-minutes are above fees and lock-up than below them. Only 17% of CPI gap-minutes are below, because CPI costs are the lowest (1.2¢ on average). The figures are 40% for the Fed, 43% for shutdowns and 48% for elections. Elections supply 10.5M of the 12.3M gap-minutes, so the pooled result is mostly an election result.
+
+The Milestone 1 preview used a flat 3¢ benchmark and found 62% below cost. The cost model shows that 3¢ was too high for most minutes. Polymarket charged nothing on these categories before 30 March 2026, and lock-up is small for short horizons. It was too low for long-dated 2026 election pairs.
+
+**Falsification check.** The registered falsifier is "most gap-minutes profitable after costs, with the profit lasting long enough to trade on". Profits do not last. The table holds the trade direction fixed and enters 1, 5 or 15 minutes after the signal at the prices then observed.
+
+| entry | expected net (¢) | share with expected net > 0 | realized net (¢), closed pairs |
+|---|---|---|---|
+| at the signal minute | −1.55 | 11.5% | −0.19 |
+| 1 minute later | −1.70 | 11.6% | −0.34 |
+| 5 minutes later | −1.85 | 11.5% | −0.50 |
+| 15 minutes later | −1.95 | 11.3% | −0.60 |
+
+![Figure 2. Share of liquid episodes with a positive expected edge as each cost is charged in turn. Fees remove 29–45% of episodes; pricing resolution risk leaves 9–18%.](figures/fig6_cost_layers.png)
+
+### 6.2 What the gap pays for
+
+Table 3 splits the quoted gap at each episode's first minute into its costs. Whatever is left is the *unexplained* part, the edge a trader would keep in expectation.
+
+| category | quoted gap | spread crossing | fees | lock-up | latency (5 s) | resolution risk | unexplained | episodes with unexplained > 0 |
+|---|---|---|---|---|---|---|---|---|
+| Fed | 3.69 | 2.02 | 1.36 | 0.36 | 0.07 | 0.72 | −0.87 | 17.6% |
+| CPI | 3.93 | 2.02 | 1.08 | 0.06 | 0.08 | 1.46 | −0.79 | 11.9% |
+| election | 3.91 | 1.86 | 1.44 | 0.86 | 0.06 | 1.46 | −1.79 | 10.0% |
+| shutdown | 3.60 | 1.67 | 1.32 | 0.29 | 0.06 | 1.46 | −1.23 | 9.0% |
+| all liquid | 3.86 | 1.89 | 1.40 | 0.70 | 0.06 | 1.32 | −1.54 | 11.5% |
+| persistent (≥ 60 min) | 4.22 | 1.78 | 1.38 | 0.84 | 0.06 | 1.37 | −1.24 | 17.3% |
+
+*Table 3. Decomposition of the quoted gap at episode entry, ¢ per contract, means over liquid episodes. Ramps add 0.02¢ to every row.*
+
+**Spreads and fees.** Crossing both spreads takes about half of the average quoted gap, and fees take another third. Kalshi's fee peaks at 1.75¢ at a 50¢ price, and Polymarket's new fees add up to 1.25¢ more.
+
+**Lock-up.** Lock-up matters mainly for elections, where capital can be tied up for months. The 2024 presidential pair is the clearest case: Kalshi paid on inauguration day.
+
+**Latency.** Latency is a small cost at seconds scale. The gap closes by about 0.2¢ in the minute after it opens, and less than a third of that move happens within 5 seconds.
+
+**Resolution risk.** The haircut is 0.7¢ at R = 0 and 1.5¢ at R ≥ 1. Together with lock-up, it is what separates the "about half pay" result of the pre-registered test from the "one in nine pays" result here.
+
+![Figure 3. The quoted gap at episode entry (diamonds) against the costs of capturing it (stacked bars), ¢ per contract. In every category costs exceed the average gap.](figures/fig7_gap_decomposition.png)
+
+**Realized P&L.** The realized P&L holds each episode to settlement and pays each leg on its venue's actual outcome. It replaces the risk haircut with what happened.
+
+| group | episodes | break-even (¢) | expected net (¢) | realized net (¢) | realized net > 0 | realized $, depth-capped |
+|---|---|---|---|---|---|---|
+| all liquid | 89,719 | 3.51 | −1.54 | +0.14 | 40.7% | 2,301 |
+| equivalent pairs | 88,127 | 3.52 | −1.55 | −0.19 | 40.3% | 2,080 |
+| persistent episodes | 38,907 | 3.68 | −1.24 | +0.24 | 50.4% | 222 |
+| equivalent, before 2026-03-30 | 48,984 | 3.29 | −1.23 | +0.10 | 46.2% | 4,217 |
+| equivalent, from 2026-03-30 | 39,143 | 3.82 | −1.94 | −0.56 | 32.7% | −2,137 |
+| same, if older Polymarket markets were never charged | 39,143 | 3.25 | −1.38 | +0.03 | 44.3% | 80 |
+| elections, 2024 | 7,699 | 2.66 | −0.69 | +0.77 | 70.7% | 2,447 |
+| elections, 2026 | 56,767 | 4.01 | −1.93 | −0.45 | 34.1% | −1,216 |
+
+*Table 4. Net P&L per contract. Depth-capped dollars trade min(100, 10% of the smaller venue's volume during the episode) contracts per episode.*
+
+**Overall.** The realized edge is close to zero, and the dollars are trivial. Over two years, every liquid episode traded at the size its books could plausibly absorb made about $2,300 in total. In the most favorable case, filled at Polymarket's midpoint with no spread, the total is $8,000.
+
+**Where money was made.** The 2024 election episodes earned 0.77¢ per contract and won 71% of the time. That was before Polymarket charged fees, when the Kalshi leg also earned interest.
+
+**What the fees changed.** On equivalent pairs, the realized edge before Polymarket's 30 March 2026 fee change was already only +0.10¢ per contract.
+- **Base case.** Average fees rose from 1.1¢ to 1.8¢. The edge turned negative (−0.56¢), and the share of episodes with a positive expected edge halved, from 14.5% to 7.6%.
+- **Lower bound.** Most fee-charged episodes are on older Polymarket markets whose fee start date is unknown. If those markets were never charged, fees rose only to 1.2¢ and the edge stayed near zero (+0.03¢).
+
+Either way, the fees removed a near-zero edge rather than a real one. The all-pairs average before March 2026 (+0.68¢) is mostly two shutdown pairs that resolved inconsistently, discussed next.
+
+**Inconsistent resolutions did not hurt.** In the liquid sample, the only inconsistent resolutions were two shutdown pairs whose wording differed ("mismatched"). The gap trade there *won* 37¢ per contract on average, because the cheaper side was the one whose contract paid. The haircut assumes the trader loses when the venues diverge. That is conservative for this sample, but it is not safe to drop, because the sign depends on which wording the market misprices.
+
+### 6.3 Execution delay
+
+The expected edge falls steadily with delay (Figure 4). From the signal minute to 15 minutes later, Fed and CPI episodes lose a further 0.6¢, elections and shutdowns about 0.4–0.5¢. The second-scale latencies the schedule asked for (2, 5 and 10 seconds) cost 0.04–0.11¢. For a co-located bot, latency is not the binding constraint. For a person watching two screens, it is.
+
+![Figure 4. Mean expected net edge per contract by execution delay after a gap opens, liquid pairs. Seconds-scale delays are scaled from the observed one-minute closure using trade-based price-move ratios; minute delays use observed prices.](figures/fig9_delay.png)
+
+### 6.4 H2: are persistent gaps larger where resolution can diverge?
+
+The pre-registered test has two parts and a size threshold:
+- **Correlation.** A positive Spearman correlation between the rubric score R and the pair's time-weighted persistent gap, with one-sided p < 0.05.
+- **Regression.** A positive, significant coefficient on R in an episode-level regression with controls.
+- **Size.** R ≥ 2 pairs should have mean persistent gaps at least 1.5× those of R = 0 pairs.
+
+| test | estimate | p (one-sided) | criterion met? |
+|---|---|---|---|
+| Spearman ρ, pair level (260 pairs) | 0.10 | 0.059 | no |
+| Episode regression: ¢ per rubric point (38,907 persistent episodes; controls and category effects; pair-clustered s.e. 0.23) | +0.98 | < 0.001 | yes |
+| Same, adding label dummies | +0.55 | 0.002 | yes |
+| Mean persistent gap, R ≥ 2 vs R = 0 | 1.02× | — | no (needs 1.5×) |
+
+**H2 is not supported under the pre-registered rule.** The pair-level correlation just misses, and the effect is far below the size threshold. The persistent-gap means by score are not monotone: 3.9¢ at R = 0, 6.7¢ at R = 1, 3.7¢ at R = 2 and 4.3¢ at R = 3.
+
+The evidence is stronger within categories, where R varies for reasons other than category. Within elections (151 pairs) ρ = 0.61 (p < 0.001), and within CPI (30 pairs) ρ = 0.34 (p = 0.03). Within Fed (ρ = 0.09) and shutdowns (ρ = 0.26, 9 pairs) the correlation is not significant.
+
+**Divergence risk is real but concentrated.** Seven of 581 closed pairs resolved inconsistently. All seven were shutdown or CPI pairs with specific wording or data-release problems, and in each their gaps reached 59–98¢. A four-flag rubric spreads that risk evenly over every pair with a wording or timing difference, so it predicts large gaps only weakly.
+
+### 6.5 H3: do gaps shrink over time and near resolution?
+
+The outcome is the normalized gap |mid gap|/√(P(1−P)), ×100. Dividing by √(P(1−P)) removes the mechanical shrinking of every gap near 0 or 1.
+
+| sample | pairs | calendar slope per month | p (slope < 0) | >30 days minus <1 day | p (shrinks) |
+|---|---|---|---|---|---|
+| all (category effects) | 279 | −0.18 | < 0.001 | +1.77 | 0.001 |
+| Fed | 70 | −0.11 | < 0.001 | +2.33 | < 0.001 |
+| CPI | 57 | +0.28 | 0.95 | +3.08 | < 0.001 |
+| elections | 143 | −0.21 | < 0.001 | +1.20 | 0.053 |
+| elections, 2026 cycle | 63 | −0.41 | < 0.001 | +3.65 | < 0.001 |
+| shutdowns | 9 | −0.62 | 0.068 | −1.61 | 0.61 |
+
+**H3 is supported.** Both registered criteria hold in the pooled sample:
+- **Over calendar time,** the normalized gap falls by 0.18 per month. It falls for the Fed and elections, but not for CPI.
+- **Toward resolution,** it is 1.77 smaller in the last day than more than 30 days out.
+
+Scheduled releases (Fed, CPI) and the 2026 elections tighten sharply toward resolution. Shutdown gaps widen instead. The near/far contrast cannot be estimated for the 2024 election cycle alone, because its pairs overlap for only two calendar months. Milestone 1 found that 2024 alone widened into election day (4.0 to 15.8 on 1-minute midpoints). The pooled election coefficient is therefore weaker than the 2026 one.
+
+![Figure 5. Normalized gap by days to resolution and category (Milestone 1). The pooled election line rises in the last day only because of the 2024 cycle.](figures/fig2_gap_vs_time_to_resolution.png)
+
+### 6.6 Break-even gaps and sensitivity
+
+The median break-even gap by category and days to settlement is shown below. It combines fees, lock-up, ramps, a 5-second delay and the risk haircut.
+
+| category | <1 day | 1–7 days | 7–30 days | >30 days | median executable gap at entry |
+|---|---|---|---|---|---|
+| Fed | 2.56 | 1.77 | 1.93 | 2.75 | 1.1–1.5 |
+| CPI | 2.84 | 2.28 | 2.54 | 3.02 | 1.3–1.5 |
+| election | 2.85 | 3.02 | 3.04 | 4.15 | 1.0–1.5 |
+| shutdown | 2.12 | 2.98 | 3.03 | 3.58 | 1.1–1.5 |
+
+*Table 5. Median break-even gap and median executable gap at entry, ¢ per contract.*
+
+The typical executable gap is well below the break-even in every cell, at roughly 35–65% of it. Break-even is lowest 1–30 days before a Fed decision, at about 1.8–1.9¢. Elections more than a month out need over 4¢, because capital is locked for months and Polymarket's 2026 political markets charge fees.
+
+![Figure 6. Break-even gap before latency and risk, by the Kalshi leg's price, for a 1-day and a 90-day hold, with and without Polymarket's 5% economics fee (r = 4%, Kalshi interest 3.5%).](figures/fig8_breakeven.png)
+
+**Sensitivity.** Each case changes one assumption and recomputes every episode (Figure 7). The share of episodes with a positive expected edge ranges from 4.4% to 39.5%.
+
+| case | share with expected net > 0 | realized net (¢) |
+|---|---|---|
+| base case | 11.5% | +0.14 |
+| no risk haircut | 39.5% | +0.14 |
+| Polymarket filled at its midpoint (no spread) | 24.0% | +0.99 |
+| no lock-up cost | 19.6% | +0.80 |
+| Kalshi leg as a maker on maker-fee series | 14.7% | +0.29 |
+| older Polymarket markets never charged fees | 13.2% | +0.40 |
+| no latency / 2 s / 10 s | 12.4% / 11.7% / 11.2% | +0.20 / +0.16 / +0.12 |
+| 10-contract / 1,000-contract orders | 10.9% / 11.6% | +0.09 / +0.15 |
+| risk-free rate + 2 pp | 7.1% | −0.60 |
+| Polymarket spread × 2 | 6.7% | −0.71 |
+| risk haircut × 2 | 4.4% | +0.14 |
+
+The two assumptions that matter most are the resolution-risk haircut and the Polymarket spread estimate. Even with no haircut at all, only 40% of episodes clear costs, and the average expected edge is still negative (−0.22¢). The spread estimate is checked against the recorded books, which match its median (0.5¢), but before October 2026 it is inferred, not observed.
+
+![Figure 7. Share of liquid episodes with a positive expected edge when one assumption changes (base case 11.5%).](figures/fig10_sensitivity.png)
+
+## 7. Regulation and market structure
+
+The [regulatory timeline](regulatory_timeline.md) lists 55 dated events from 2020 to October 2026, with sources and confidence tags. Four matter for this paper.
+
+1. **Kalshi's election contracts are recent.** A September 2024 district-court ruling and an October 2024 appeals-court denial of a stay let Kalshi list election contracts. That is why 2024 election pairs overlap only from October 2024, and why the 2024 cycle cannot support a calendar trend on its own.
+2. **US access stayed one-sided throughout.** US persons have been barred from polymarket.com since the CFTC's January 2022 order. Polymarket US opened in December 2025 and listed Fed, CPI and politics markets on 8 April 2026, but it is a separate order book (QCX LLC) and is not in our pairs. The arbitrage measured here needs capital on both sides of a legal boundary. That is a cost the model cannot price, and it may explain part of the residual.
+3. **Polymarket's fees are the only event that clearly moved the economics.** From 30 March 2026, Fee Structure V2 charged 4–5% × p(1−p) on new markets in these categories, and older markets were later switched on at an unknown date. On equivalent pairs, the average fee per contract rose from 1.1¢ to 1.8¢ in the base case, and realized net P&L went from +0.10¢ to −0.56¢ (+0.03¢ if older markets were never charged). The **mid-to-mid** gap did not jump: a pair fixed-effects test within 21 days of the date finds no significant shift (−0.25, p = 0.54). Nor did it jump when Polymarket US listed Fed and CPI on 8 April (Fed and CPI pairs: +1.6, p = 0.14), or at the 28 April order-book cutover (+0.29, p = 0.54). Gaps did not widen to make room for the new fees. The new fees simply left fewer profitable gaps.
+4. **Most litigation and rulemaking concerns sports.** State actions against Kalshi, the CFTC's 2026 rulemaking (an advance notice in March, a proposed rule in June, and the October proposal to define event contracts as swaps) mostly concern sports. They change listing risk, not the cost of these trades. Nevada's orders are the only ones that reach election contracts.
+
+## 8. Limitations
+
+- **Polymarket's bid and ask are inferred before October 2026.** They come from fills against the minute midpoint. The recorded books agree on the median, with a rank correlation of 0.70, but the estimate is noisy for thin pair-months. A spread twice as wide would leave only 6.7% of episodes profitable; no spread would leave 24%.
+- **Some fee start dates are unknown.** 157 Polymarket markets created before 30 March 2026 now charge fees, but the date fees were switched on is not published. They account for 91% of fee-charged liquid episodes. Both bounds are reported.
+- **Sub-minute dynamics are modelled, not observed.** Trades are sparse in thin markets, which biases short-lag price moves down and the latency cost with them. The cost is small either way.
+- **The risk haircut is estimated from seven events.** It is pooled to be monotone and assumes the divergence goes against the trade. That assumption was conservative in this sample, where the gap trade won on the only two liquid inconsistent pairs.
+- **Depth is a proxy.** "10% of traded volume" is a rule of thumb. The 3 largest Polymarket markets are truncated at 300k fills, which understates their depth.
+- **Matching is rule-based with hand review.** The planned 10% hand audit of pairs was not completed before this deadline. 23 pairs never overlapped in time.
+- **Some costs are outside the model:** legal access, KYC, tax treatment, and the operational risk shown by Polymarket's duplicate FOMC event, which the rubric scored 0.
+
+## 9. Conclusion
+
+Kalshi and Polymarket disagree often, but rarely by more than it costs to act on the disagreement. A typical gap is about 4¢, against 5.4¢ to capture it:
+- 1.9¢ to cross two spreads
+- 1.4¢ in fees
+- 0.7¢ to lock up capital until both venues settle
+- about 1.3¢ for the chance that the venues settle the same event differently
+
+The pre-registered H1 test, which leaves resolution risk out, is a coin flip. Once that risk is priced, 88% of episodes are unprofitable in expectation. In realized terms, holding every liquid gap to settlement made a fraction of a cent per contract, a few thousand dollars over two years at a size the books could absorb. After Polymarket's 2026 fee change, it lost money, or at best broke even.
+
+Gaps shrink as the venues mature and as scheduled events approach, consistent with integrated markets limited by frictions. The divergence-risk rubric explains gap size within elections and CPI, but not across the pooled sample at the strength we pre-registered. The largest gaps in the data are not mispricings: they are disagreements about how two differently worded contracts will resolve. They are better read as a price on wording risk than as free money.
+
+**Answer to the research question:** the gaps are mostly payment for costs and risk, not arbitrage.
+
+## Appendix: materials in the repository
+
+- [data_appendix.md](data_appendix.md): sources, coverage, counts, filters and known gaps.
+- [cost_model.md](cost_model.md): the full cost specification with sources.
+- [hypotheses.md](hypotheses.md): pre-registration.
+- [resolution_rubric.md](resolution_rubric.md) and [case_studies.md](case_studies.md): rubric, dispute catalogue and six divergence case studies.
+- [regulatory_timeline.md](regulatory_timeline.md): the timeline.
+- [results/final_tables.md](results/final_tables.md): every table in this paper, with additional rows.
+- [results/election_night.md](results/election_night.md): the 2026 midterms on recorded order books.
+- `scripts/run_pipeline.sh`: rebuilds every result from the public APIs.
+
