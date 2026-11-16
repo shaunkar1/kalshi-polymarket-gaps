@@ -15,7 +15,7 @@ gh release download "$TAG" --dir "$DL" --skip-existing
 (cd "$DL" && shasum -a 256 -c SHA256SUMS)
 
 for archive in "$DL"/kpgap-orderbooks-*.tar.zst "$DL"/kpgap-results-state-*.tar.zst; do
-  zstd -dc "$archive" | tar -xf -
+  zstd -dc < "$archive" | tar -xf -
 done
 cat "$DL"/kpgap-lake-*.tar.zst.part-* | zstd -dc | tar -xf -
 
