@@ -59,7 +59,7 @@ DELAYS_MIN = (1, 5, 15)
 class Scenario:
     contracts: int = 100  # order size; Kalshi rounds each order's fee up to the cent
     latency_s: int = 5
-    pm_legacy_fees: bool = True  # charge current fee schedules on pre-2026-03-30 markets from 2026-03-30
+    pm_legacy_fees: bool = True  # charge pre-2026-03-30 markets from their observed fee switch-on
     kalshi_maker: bool = False
 
 
@@ -151,14 +151,20 @@ def costs(
     })
 
 
-def pm_fee_start(cfg: pd.Series | None, legacy_fees: bool) -> tuple[float, pd.Timestamp | None]:
-    """(rate, first date fees apply) for one Polymarket market from its Gamma fee config."""
+def pm_fee_start(cfg: pd.Series | None, legacy_fees: bool, observed: pd.Timestamp | None = None) -> tuple[float, pd.Timestamp | None]:
+    """(rate, first date fees apply) for one Polymarket market from its Gamma fee config.
+
+    Markets created before 2026-03-30 that charge fees today are charged from `observed`, the
+    switch-on time read from on-chain fills (data/pm_fee_dates.csv), or from 2026-03-30 without it.
+    """
     if cfg is None or not bool(cfg.get("fees_enabled")) or not (cfg.get("fee_rate") or 0) > 0:
         return 0.0, None
     created = pd.to_datetime(cfg.get("created_at"), utc=True, errors="coerce")
     if pd.notna(created) and created >= PM_V2_START:
         return float(cfg.fee_rate), created
-    return (float(cfg.fee_rate), PM_V2_START) if legacy_fees else (0.0, None)
+    if not legacy_fees:
+        return 0.0, None
+    return float(cfg.fee_rate), observed if observed is not None and pd.notna(observed) else PM_V2_START
 
 
 def settle_times(markets: pd.DataFrame, pair) -> tuple[pd.Timestamp, pd.Timestamp]:

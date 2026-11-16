@@ -52,6 +52,7 @@ def main() -> None:
     pairs = pd.read_csv(ROOT / "data" / "pairs.csv").set_index("pair_id")
     stats = pd.read_csv(RESULTS / "pair_stats.csv")
     fee_cfg = pd.read_csv(ROOT / "data" / "pm_fee_config.csv").set_index("pm_market_id")
+    fee_from = pd.to_datetime(pd.read_csv(ROOT / "data" / "pm_fee_dates.csv").set_index("pm_market_id").fee_from, utc=True, format="ISO8601")
     rates = load_rates()
     pi = divergence_rates(stats)
     hs_month, hs_pair, hs_all = half_spreads(stats)
@@ -75,7 +76,7 @@ def main() -> None:
 
         settle_k, settle_p = settle_times(markets, pair_ns)
         cfg = fee_cfg.loc[pair.pm_market_id] if pair.pm_market_id in fee_cfg.index else None
-        pm_rate, pm_from = pm_fee_start(cfg, legacy_fees=True)
+        pm_rate, pm_from = pm_fee_start(cfg, legacy_fees=True, observed=fee_from.get(pair.pm_market_id))
         legacy = pm_from is not None and cfg is not None and pd.to_datetime(cfg.created_at, utc=True) < pd.Timestamp("2026-03-30", tz="UTC")
         hold = bool(cfg.holding_rewards) if cfg is not None and pd.notna(cfg.holding_rewards) else False
         maker_ok = pair.kalshi_market_id.startswith(KALSHI_MAKER_SERIES)

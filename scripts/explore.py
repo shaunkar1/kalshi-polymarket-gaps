@@ -34,7 +34,7 @@ import pandas as pd
 
 from backtest import CATEGORIES, COLORS, GRID, INK, INK2, SURFACE, make_figures, style
 from kpgap.align import aligned_path
-from kpgap.netpnl import KALSHI_TAKER, pm_fee_start
+from kpgap.netpnl import KALSHI_TAKER, Scenario, derive, divergence_rates, pm_fee_start
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "data" / "results"
@@ -44,6 +44,7 @@ ET = "America/New_York"
 LAGS = np.arange(-10, 11)
 CLOSE_H = 30  # minutes allowed for a gap to close
 Q_GRID = np.array([1, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000])
+BOOKS_TO = "2026-11-12"  # the paper's book window ends here; later snapshots are the out-of-sample check
 BLUES = plt.get_cmap("Blues")
 GROUPS = ["fed", "cpi", "election 2024", "election 2026", "shutdown"]
 GROUP_COLORS = {"fed": COLORS["fed"], "cpi": COLORS["cpi"], "election 2024": "#0f6e4c", "election 2026": COLORS["election"],
@@ -146,7 +147,7 @@ def fill(price: np.ndarray, size: np.ndarray, per_contract: np.ndarray, q: float
     return np.where(cum[:, -1] >= q, tot, np.nan)
 
 
-def book_pass(pairs: pd.DataFrame, fee_cfg: pd.DataFrame, stride: int = 2) -> pd.DataFrame:
+def book_pass(pairs: pd.DataFrame, fee_cfg: pd.DataFrame, stride: int = 2, days: tuple[str, str] = ("", BOOKS_TO)) -> pd.DataFrame:
     eq = pairs[pairs.label == "equivalent"]
     k_of = dict(zip(eq.pm_market_id, eq.kalshi_market_id))
     flip = dict(zip(eq.pm_market_id, ~eq.pm_yes_is_kalshi_yes.astype(bool)))
@@ -158,6 +159,7 @@ def book_pass(pairs: pd.DataFrame, fee_cfg: pd.DataFrame, stride: int = 2) -> pd
         rate[pm] = r if start is not None else 0.0  # all recorded snapshots are after 2026-03-30
     out = []
     files = sorted(glob.glob(str(ROOT / "data" / "orderbooks" / "kalshi" / "*" / "*.parquet")))
+    files = [f for f in files if days[0] <= Path(f).parent.name <= days[1]]
     for kf in files[::stride]:
         pf = kf.replace("/kalshi/", "/polymarket/")
         if not Path(pf).exists():
@@ -228,6 +230,82 @@ def strategies(eps: pd.DataFrame, bankroll: float = 10_000) -> pd.DataFrame:
     e["pnl_bankroll"] = sized * e.net_realized
     e["capital_used"] = sized * unit_cost
     return e
+
+
+def next_day(day: str) -> str:
+    return (pd.Timestamp(day) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+
+
+def persistence(books: pd.DataFrame) -> pd.DataFrame:
+    """Share of profitable pair-snapshots still profitable at the same size in the pair's next snapshot.
+
+    The recorder fetched the two venues a few seconds apart, so a cross could be an artifact of a price
+    moving in between. A cross still there one cycle (about 45 s) later is not a few-second artifact.
+    """
+    b = books.sort_values(["kalshi_id", "ts"]).reset_index(drop=True)
+    g = b.groupby("kalshi_id")
+    gap = (g.ts.shift(-1) - b.ts).dt.total_seconds()
+    has_next = gap.between(20, 120)
+    rows = []
+    for (cat, d) in b[has_next].groupby("category"):
+        nxt = g[[f"q{q}" for q in Q_GRID]].shift(-1).loc[d.index]
+        for q in (1, 100, 1000, 10000):
+            now = d[f"q{q}"] > 0
+            rows.append({"category": cat, "contracts": q, "profitable_pct": round(100 * now.mean(), 2),
+                         "still_profitable_next_pct": round(100 * (now & (nxt[f"q{q}"] > 0)).sum() / max(now.sum(), 1), 1)})
+    cols = [f"q{q}" for q in Q_GRID]
+    best = b[cols].clip(lower=0).max(axis=1)
+    kept = np.minimum(best, g[cols].shift(-1).clip(lower=0).max(axis=1).fillna(0)).where(has_next, 0)
+    out = pd.DataFrame(rows)
+    out.attrs["dollar_share_persisting"] = float(kept.sum() / best[has_next].sum())
+    return out
+
+
+# ---------------------------------------------------------------- 7: real-time (out-of-sample) filter
+
+def realtime_inputs(e: pd.DataFrame, stats: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
+    """Each episode's Polymarket half-spread and resolution-risk haircut, using only data from before the
+    episode's month: the pair's latest earlier pair-month spread (else its category's median over earlier
+    pair-months), and the haircut re-estimated from pairs whose last overlapping minute came earlier."""
+    month = e.start.dt.strftime("%Y-%m")
+    spreads = pd.read_csv(RESULTS / "pm_spreads.csv")
+    spreads = spreads[spreads.n_fills >= 20].sort_values("month")
+    score = e.pair_id.map(stats.set_index("pair_id").rubric_score)
+    last = pd.to_datetime(stats.last_ts, utc=True).dt.strftime("%Y-%m")
+    h, pi = pd.Series(np.nan, index=e.index), pd.Series(np.nan, index=e.index)
+    for m in sorted(month.unique()):
+        idx = month == m
+        before = spreads[spreads.month < m]
+        if not before.empty:
+            latest = before.groupby("pair_id").pm_half_spread.last()
+            by_cat = before.groupby("category").pm_half_spread.median()
+            h[idx] = e.pair_id[idx].map(latest).fillna(e.category[idx].map(by_cat)).fillna(before.pm_half_spread.median())
+        closed = stats[(last < m) & stats.kalshi_result.notna() & stats.pm_result.notna()]
+        if len(closed) >= 50:
+            pooled = (closed.divergent_resolution.astype(bool).sum() + 0.5) / (len(closed) + 1)
+            pi[idx] = score[idx].map(divergence_rates(closed)).fillna(pooled)
+    return h, pi
+
+
+def realtime_filter(eps: pd.DataFrame, stats: pd.DataFrame) -> pd.DataFrame:
+    """The 'only when expected edge > 0' rule with in-sample inputs versus inputs known at the time."""
+    e = eps[eps.liquid & eps.payoff.notna()].copy()
+    h, pi = realtime_inputs(e, stats)
+    ok = h.notna() & pi.notna()
+    e, h, pi = e[ok], h[ok], pi[ok]
+    rt = derive(e, Scenario(), pm_h_scale=(h / e.pm_h).where(e.pm_h > 0, 1.0), haircut_scale=(pi / e.pi_r).where(e.pi_r > 0, 1.0))
+    rows = []
+    for label, decision in [("in-sample inputs", e.net_exante), ("inputs known at the time", rt.net_exante)]:
+        s = strategies(e.assign(net_exante=decision))
+        for col, rule in [("pnl_filtered", "only when expected edge > 0"), ("pnl_bankroll", "same, with a $10k bankroll")]:
+            cum = s[col].cumsum().to_numpy()
+            traded = s[col] != 0
+            rows.append({"inputs": label, "rule": rule, "trades": int(traded.sum()), "total_$": round(float(cum[-1]), 0),
+                         "worst_drawdown_$": round(float((cum - np.maximum.accumulate(cum)).min()), 0)})
+    out = pd.DataFrame(rows)
+    out.attrs["window"] = (e.start.min(), e.start.max(), len(e), int(len(eps[eps.liquid & eps.payoff.notna()])))
+    out.attrs["agree_pct"] = round(100 * float(((e.net_exante > 0) == (rt.net_exante > 0)).mean()), 1)
+    return out
 
 
 # ---------------------------------------------------------------- figures
@@ -467,12 +545,18 @@ def main() -> None:
     books = book_pass(pairs, fee_cfg)
     books.to_csv(RESULTS / "explore_books.csv", index=False)
     book_share, peak = fig_book(books)
+    pers = persistence(books)
+    late = book_pass(pairs, fee_cfg, days=(next_day(BOOKS_TO), "9999-12-31"))
+    late_share = pd.DataFrame([{"category": c, "contracts": q, "snapshots": len(d), "share_profitable_pct": round(100 * float((d[f"q{q}"] > 0).mean()), 2)}
+                               for c, d in late.groupby("category") for q in (1, 100, 1000, 10000)]) if len(late) else pd.DataFrame()
 
     eps = pd.read_csv(RESULTS / "net_episodes.csv", parse_dates=["start"])
     strat = fig_strategies(strategies(eps))
+    rt = realtime_filter(eps, stats)
 
     for name, df in [("hour_of_week", how), ("lead_lag", lead), ("closing", closing), ("half_life", hl),
-                     ("final_day", final), ("book_capacity", book_share), ("strategies", strat)]:
+                     ("final_day", final), ("book_capacity", book_share), ("strategies", strat),
+                     ("book_persistence", pers), ("books_after_window", late_share), ("realtime_filter", rt)]:
         df.to_csv(RESULTS / f"explore_{name}.csv", index=False)
 
     us_day = how[(how.weekday < 5) & how.hour_et.between(9, 16)]
@@ -514,7 +598,7 @@ def main() -> None:
         "",
         md(final),
         "",
-        "## Order-book capacity (recorded books, 2026-10-28 to 2026-11-12)",
+        f"## Order-book capacity (recorded books, 2026-10-28 to {BOOKS_TO})",
         "",
         f"{len(books):,} pair-snapshots of equivalent pairs (every second recorder file). Profit after both venues' taker fees, "
         "walking up to 10 levels of each book; lock-up and resolution risk not charged. Share of snapshots with positive profit "
@@ -526,6 +610,17 @@ def main() -> None:
         "",
         md(peak.round(3)),
         "",
+        f"**Do the crosses survive the fetch offset?** The two venues' books were fetched a few seconds apart. Of the snapshots "
+        f"profitable at a given size, this share is still profitable at that size in the pair's next snapshot, about 45 s later. "
+        f"Measured in dollars at the best size, {100 * pers.attrs['dollar_share_persisting']:.0f}% of the profit persists.",
+        "",
+        md(pers),
+        "",
+        f"**After the window.** The same pass over snapshots after {BOOKS_TO}, once the elections had closed "
+        f"(every second file, {len(late):,} pair-snapshots of the equivalent pairs still open):",
+        "",
+        md(late_share) if len(late_share) else "No snapshots after the window.",
+        "",
         "## Strategy equity curves",
         "",
         "Each episode trades min(100, 10% of the smaller venue's episode volume) contracts and holds to settlement. The bankroll "
@@ -533,6 +628,16 @@ def main() -> None:
         "engine's expected net edge, whose resolution-risk haircut is estimated in-sample.",
         "",
         md(strat),
+        "",
+        "## Real-time filter (out of sample)",
+        "",
+        f"The filter above uses inputs estimated on the whole sample. Here each episode's Polymarket half-spread and resolution-risk "
+        f"haircut use only data from before the episode's month: the pair's latest earlier spread estimate, and the haircut from pairs "
+        f"that had already closed (at least 50). That covers {rt.attrs['window'][2]:,} of {rt.attrs['window'][3]:,} closed liquid episodes, "
+        f"from {rt.attrs['window'][0]:%Y-%m-%d}. The two versions make the same trade decision on {rt.attrs['agree_pct']}% of them. "
+        "Realized P&L uses the full-sample spread estimate in both rows.",
+        "",
+        md(rt),
         "",
     ]
     OUT.write_text("\n".join(lines))

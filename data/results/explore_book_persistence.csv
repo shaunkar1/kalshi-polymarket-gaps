@@ -1,0 +1,13 @@
+category,contracts,profitable_pct,still_profitable_next_pct
+cpi,1,3.18,97.3
+cpi,100,2.12,98.3
+cpi,1000,0.0,0.0
+cpi,10000,0.0,0.0
+election,1,21.31,98.9
+election,100,16.56,98.7
+election,1000,9.59,98.5
+election,10000,2.36,97.9
+fed,1,12.48,99.6
+fed,100,8.9,99.6
+fed,1000,5.9,99.7
+fed,10000,2.4,99.6

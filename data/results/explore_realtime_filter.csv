@@ -1,0 +1,5 @@
+inputs,rule,trades,total_$,worst_drawdown_$
+in-sample inputs,only when expected edge > 0,2268,1596.0,-1108.0
+in-sample inputs,"same, with a $10k bankroll",1432,850.0,-1108.0
+inputs known at the time,only when expected edge > 0,1313,1089.0,-707.0
+inputs known at the time,"same, with a $10k bankroll",1220,1003.0,-707.0

@@ -52,21 +52,21 @@ AR(1) on each pair's demeaned 1-minute gap. Spearman correlation of half-life wi
 
 ## Order-book capacity (recorded books, 2026-10-28 to 2026-11-12)
 
-1,074,662 pair-snapshots of equivalent pairs (every second recorder file). Profit after both venues' taker fees, walking up to 10 levels of each book; lock-up and resolution risk not charged. Share of snapshots with positive profit at each size:
+1,077,062 pair-snapshots of equivalent pairs (every second recorder file). Profit after both venues' taker fees, walking up to 10 levels of each book; lock-up and resolution risk not charged. Share of snapshots with positive profit at each size:
 
 |   contracts |   cpi |   election |   fed |
 |------------:|------:|-----------:|------:|
-|           1 |  3.17 |      21.3  | 12.46 |
-|          10 |  3.06 |      20.53 | 10.52 |
-|          25 |  2.85 |      19.49 | 10.27 |
-|          50 |  2.26 |      18.13 |  9.61 |
-|         100 |  2.11 |      16.55 |  8.84 |
-|         250 |  0.12 |      14.01 |  6.59 |
-|         500 |  0.02 |      11.85 |  6.21 |
-|        1000 |  0    |       9.58 |  5.84 |
-|        2500 |  0    |       6.09 |  5.36 |
-|        5000 |  0    |       4.01 |  4.32 |
-|       10000 |  0    |       2.35 |  2.34 |
+|           1 |  3.17 |      21.3  | 12.49 |
+|          10 |  3.06 |      20.53 | 10.56 |
+|          25 |  2.85 |      19.49 | 10.32 |
+|          50 |  2.26 |      18.13 |  9.66 |
+|         100 |  2.11 |      16.55 |  8.9  |
+|         250 |  0.12 |      14.01 |  6.66 |
+|         500 |  0.02 |      11.85 |  6.28 |
+|        1000 |  0    |       9.58 |  5.9  |
+|        2500 |  0    |       6.09 |  5.43 |
+|        5000 |  0    |       4.01 |  4.36 |
+|       10000 |  0    |       2.35 |  2.4  |
 
 Largest single opportunities (profit at the best size, $):
 
@@ -83,12 +83,49 @@ Largest single opportunities (profit at the best size, $):
 | 2026-11-04 01:11:17.905641+00:00 | GOVPARTYOH-26-D | election   |     0.028 | 220.277 |
 | 2026-11-04 01:12:49.562809+00:00 | GOVPARTYOH-26-D | election   |     0.028 | 218.981 |
 
+**Do the crosses survive the fetch offset?** The two venues' books were fetched a few seconds apart. Of the snapshots profitable at a given size, this share is still profitable at that size in the pair's next snapshot, about 45 s later. Measured in dollars at the best size, 98% of the profit persists.
+
+| category   |   contracts |   profitable_pct |   still_profitable_next_pct |
+|:-----------|------------:|-----------------:|----------------------------:|
+| cpi        |           1 |             3.18 |                        97.3 |
+| cpi        |         100 |             2.12 |                        98.3 |
+| cpi        |        1000 |             0    |                         0   |
+| cpi        |       10000 |             0    |                         0   |
+| election   |           1 |            21.31 |                        98.9 |
+| election   |         100 |            16.56 |                        98.7 |
+| election   |        1000 |             9.59 |                        98.5 |
+| election   |       10000 |             2.36 |                        97.9 |
+| fed        |           1 |            12.48 |                        99.6 |
+| fed        |         100 |             8.9  |                        99.6 |
+| fed        |        1000 |             5.9  |                        99.7 |
+| fed        |       10000 |             2.4  |                        99.6 |
+
+**After the window.** The same pass over snapshots after 2026-11-12, once the elections had closed (every second file, 74,600 pair-snapshots of the equivalent pairs still open):
+
+| category   |   contracts |   snapshots |   share_profitable_pct |
+|:-----------|------------:|------------:|-----------------------:|
+| fed        |           1 |       74600 |                  14.41 |
+| fed        |         100 |       74600 |                  12.57 |
+| fed        |        1000 |       74600 |                   9.19 |
+| fed        |       10000 |       74600 |                   2.4  |
+
 ## Strategy equity curves
 
 Each episode trades min(100, 10% of the smaller venue's episode volume) contracts and holds to settlement. The bankroll version also requires the cash for both legs, which stays locked until the later venue settles. The filter uses the engine's expected net edge, whose resolution-risk haircut is estimated in-sample.
 
 | strategy                    |   trades |   total_$ |   worst_drawdown_$ |
 |:----------------------------|---------:|----------:|-------------------:|
-| trade every gap             |    20469 |      2301 |              -4264 |
-| only when expected edge > 0 |     3333 |      3651 |              -1108 |
-| same, with a $10k bankroll  |     1738 |      1934 |               -487 |
+| trade every gap             |    20469 |      2372 |              -4264 |
+| only when expected edge > 0 |     3355 |      3665 |              -1108 |
+| same, with a $10k bankroll  |     1739 |      1929 |               -487 |
+
+## Real-time filter (out of sample)
+
+The filter above uses inputs estimated on the whole sample. Here each episode's Polymarket half-spread and resolution-risk haircut use only data from before the episode's month: the pair's latest earlier spread estimate, and the haircut from pairs that had already closed (at least 50). That covers 75,606 of 86,067 closed liquid episodes, from 2024-12-02. The two versions make the same trade decision on 91.7% of them. Realized P&L uses the full-sample spread estimate in both rows.
+
+| inputs                   | rule                        |   trades |   total_$ |   worst_drawdown_$ |
+|:-------------------------|:----------------------------|---------:|----------:|-------------------:|
+| in-sample inputs         | only when expected edge > 0 |     2268 |      1596 |              -1108 |
+| in-sample inputs         | same, with a $10k bankroll  |     1432 |       850 |              -1108 |
+| inputs known at the time | only when expected edge > 0 |     1313 |      1089 |               -707 |
+| inputs known at the time | same, with a $10k bankroll  |     1220 |      1003 |               -707 |

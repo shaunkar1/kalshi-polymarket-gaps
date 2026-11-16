@@ -8,31 +8,31 @@ Resolution-risk haircut π_R (Jeffreys posterior, pooled to be monotone in R): R
 
 Pre-registered measure: the share of gap-minutes (executable gap ≥ 1¢) where the executable gap is no larger than the all-in cost `c` of trading at that minute. `c` is Kalshi's taker fee for a 100-contract order, Polymarket's fee for that market and date, and lock-up net of interest offsets, plus ramps. Latency and resolution risk are not in `c`; they enter the decomposition below. The 95% CI comes from a bootstrap over pairs with 2,000 draws.
 
-| sample                    |   pairs |   gap-minutes | share with g_exec ≤ c   | 95% CI         | verdict      |
-|:--------------------------|--------:|--------------:|:------------------------|:---------------|:-------------|
-| liquid, equivalent (main) |     250 |      12285882 | 46.3%                   | [42.2%, 50.5%] | inconclusive |
-| liquid, all labels        |     271 |      12397669 | 46.0%                   | [41.8%, 50.3%] | inconclusive |
-| all pairs                 |     497 |      16050837 | 46.2%                   | [41.6%, 50.5%] | inconclusive |
+| sample                    |   pairs |   gap-minutes | share with g_exec ≤ c   | 95% CI         | verdict   |
+|:--------------------------|--------:|--------------:|:------------------------|:---------------|:----------|
+| liquid, equivalent (main) |     250 |      12285882 | 45.4%                   | [41.4%, 49.6%] | rejected  |
+| liquid, all labels        |     271 |      12397669 | 45.1%                   | [41.1%, 49.3%] | rejected  |
+| all pairs                 |     497 |      16050837 | 45.5%                   | [40.9%, 49.8%] | rejected  |
 
-Secondary checks: the median of `g_exec / c` over gap-minutes is **1.06** (pre-registered: below 1), and **58.3%** of episodes have a median gap at or below their entry cost.
+Secondary checks: the median of `g_exec / c` over gap-minutes is **1.08** (pre-registered: below 1), and **57.7%** of episodes have a median gap at or below their entry cost.
 
 By category (main sample):
 
 | category   |   pairs |   gap-minutes | share ≤ c   |   mean c (¢) |
 |:-----------|--------:|--------------:|:------------|-------------:|
-| cpi        |      27 |        321100 | 17.1%       |         1.17 |
-| election   |     152 |      10453717 | 47.9%       |         2.44 |
-| fed        |      65 |       1293536 | 40.4%       |         1.79 |
+| cpi        |      27 |        321100 | 18.6%       |         1.21 |
+| election   |     152 |      10453717 | 47.0%       |         2.4  |
+| fed        |      65 |       1293536 | 39.5%       |         1.76 |
 | shutdown   |       6 |        217529 | 43.0%       |         2.03 |
 
 Falsification check: expected and realized net profit per contract when the same trade is entered late (liquid equivalent pairs). Expected net includes the resolution-risk haircut in every row; the signal-minute row also charges the 5-second latency penalty, while the delayed rows use the prices actually observed at that minute.
 
 | entry                |   episodes |   expected net (¢) | share expected net > 0   |   realized net (¢), closed pairs |
 |:---------------------|-----------:|-------------------:|:-------------------------|---------------------------------:|
-| at the signal minute |      88127 |             -1.55  | 11.5%                    |                           -0.194 |
-| 1 min later          |      88059 |             -1.697 | 11.6%                    |                           -0.344 |
-| 5 min later          |      87799 |             -1.846 | 11.5%                    |                           -0.495 |
-| 15 min later         |      87212 |             -1.95  | 11.3%                    |                           -0.6   |
+| at the signal minute |      88127 |             -1.513 | 11.6%                    |                           -0.155 |
+| 1 min later          |      88059 |             -1.66  | 11.8%                    |                           -0.306 |
+| 5 min later          |      87799 |             -1.809 | 11.7%                    |                           -0.457 |
+| 15 min later         |      87212 |             -1.913 | 11.5%                    |                           -0.562 |
 
 ## H2: persistent gaps are larger where resolution can diverge
 
@@ -96,28 +96,28 @@ Each episode buys the pair once, at its first minute, in that minute's better di
 
 | group                                                               |   episodes |   pairs |   exec gap (¢) |   fees (¢) |   lock-up (¢) |   latency (¢) |   risk (¢) |   break-even (¢) |   expected net (¢) | share expected net > 0   |   realized gross (¢) |   realized net (¢) | share realized net > 0   |   realized net, depth-capped ($) |
 |:--------------------------------------------------------------------|-----------:|--------:|---------------:|-----------:|--------------:|--------------:|-----------:|-----------------:|-------------------:|:-------------------------|---------------------:|-------------------:|:-------------------------|---------------------------------:|
-| cpi                                                                 |       4959 |      36 |           1.92 |       1.08 |          0.06 |         0.079 |       1.46 |             2.71 |              -0.79 | 11.9%                    |                 1.92 |               0.67 | 65.1%                    |                              586 |
-| election                                                            |      64466 |     156 |           2.06 |       1.44 |          0.86 |         0.06  |       1.46 |             3.85 |              -1.79 | 10.0%                    |                 2.06 |              -0.3  | 38.6%                    |                            1,231 |
-| fed                                                                 |      17170 |      70 |           1.66 |       1.36 |          0.36 |         0.07  |       0.72 |             2.54 |              -0.87 | 17.6%                    |                 1.63 |              -0.06 | 40.6%                    |                              342 |
+| cpi                                                                 |       4959 |      36 |           1.92 |       1.12 |          0.06 |         0.079 |       1.46 |             2.74 |              -0.83 | 11.8%                    |                 1.92 |               0.63 | 63.4%                    |                              566 |
+| election                                                            |      64466 |     156 |           2.06 |       1.39 |          0.86 |         0.06  |       1.46 |             3.79 |              -1.73 | 10.2%                    |                 2.06 |              -0.24 | 39.4%                    |                            1,300 |
+| fed                                                                 |      17170 |      70 |           1.66 |       1.35 |          0.36 |         0.07  |       0.72 |             2.53 |              -0.87 | 17.8%                    |                 1.63 |              -0.05 | 40.9%                    |                              364 |
 | shutdown                                                            |       3124 |       9 |           1.92 |       1.32 |          0.29 |         0.058 |       1.46 |             3.15 |              -1.23 | 9.0%                     |                10.72 |               9.03 | 42.7%                    |                              143 |
-| equivalent                                                          |      88127 |     250 |           1.97 |       1.41 |          0.71 |         0.063 |       1.32 |             3.52 |              -1.55 | 11.5%                    |                 1.97 |              -0.19 | 40.3%                    |                            2,080 |
+| equivalent                                                          |      88127 |     250 |           1.97 |       1.37 |          0.71 |         0.063 |       1.32 |             3.48 |              -1.51 | 11.6%                    |                 1.97 |              -0.16 | 40.8%                    |                            2,151 |
 | mismatched                                                          |        751 |       2 |           2.11 |       0.99 |          0.21 |         0.058 |       1.46 |             2.74 |              -0.63 | 11.6%                    |                38.73 |              37.45 | 68.3%                    |                               19 |
 | subset                                                              |        841 |      19 |           1.86 |       1.14 |          0.16 |         0.065 |       1.46 |             2.85 |              -0.99 | 17.0%                    |                 1.86 |               0.47 | 52.8%                    |                              202 |
-| persistent only                                                     |      38907 |     260 |           2.44 |       1.38 |          0.84 |         0.062 |       1.37 |             3.68 |              -1.24 | 17.3%                    |                 2.48 |               0.24 | 50.4%                    |                              222 |
-| all liquid                                                          |      89719 |     271 |           1.97 |       1.4  |          0.7  |         0.063 |       1.32 |             3.51 |              -1.54 | 11.5%                    |                 2.29 |               0.14 | 40.7%                    |                            2,301 |
-| before 2026-03-30                                                   |      50576 |     254 |           2.05 |       1.09 |          0.81 |         0.064 |       1.29 |             3.27 |              -1.22 | 14.5%                    |                 2.61 |               0.68 | 46.7%                    |                            4,439 |
-| from 2026-03-30                                                     |      39143 |      91 |           1.87 |       1.81 |          0.56 |         0.061 |       1.36 |             3.82 |              -1.94 | 7.6%                     |                 1.87 |              -0.56 | 32.7%                    |                           -2,137 |
-| equivalent, before 2026-03-30                                       |      48984 |     233 |           2.05 |       1.09 |          0.83 |         0.064 |       1.28 |             3.29 |              -1.23 | 14.5%                    |                 2.05 |               0.1  | 46.2%                    |                            4,217 |
-| equivalent, from 2026-03-30                                         |      39143 |      91 |           1.87 |       1.81 |          0.56 |         0.061 |       1.36 |             3.82 |              -1.94 | 7.6%                     |                 1.87 |              -0.56 | 32.7%                    |                           -2,137 |
-| equivalent, from 2026-03-30, older Polymarket markets never charged |      39143 |      91 |           1.87 |       1.24 |          0.56 |         0.061 |       1.36 |             3.25 |              -1.38 | 11.5%                    |                 1.87 |               0.03 | 44.3%                    |                               80 |
+| persistent only                                                     |      38907 |     260 |           2.44 |       1.35 |          0.84 |         0.062 |       1.37 |             3.65 |              -1.21 | 17.6%                    |                 2.48 |               0.27 | 51.2%                    |                              296 |
+| all liquid                                                          |      89719 |     271 |           1.97 |       1.37 |          0.7  |         0.063 |       1.32 |             3.47 |              -1.5  | 11.7%                    |                 2.29 |               0.18 | 41.2%                    |                            2,372 |
+| before 2026-03-30                                                   |      50576 |     254 |           2.05 |       1.09 |          0.81 |         0.064 |       1.29 |             3.27 |              -1.23 | 14.5%                    |                 2.61 |               0.67 | 46.5%                    |                            4,419 |
+| from 2026-03-30                                                     |      39143 |      91 |           1.87 |       1.72 |          0.56 |         0.061 |       1.36 |             3.73 |              -1.86 | 8.0%                     |                 1.87 |              -0.47 | 34.2%                    |                           -2,046 |
+| equivalent, before 2026-03-30                                       |      48984 |     233 |           2.05 |       1.09 |          0.83 |         0.064 |       1.28 |             3.29 |              -1.24 | 14.5%                    |                 2.05 |               0.09 | 46.1%                    |                            4,197 |
+| equivalent, from 2026-03-30                                         |      39143 |      91 |           1.87 |       1.72 |          0.56 |         0.061 |       1.36 |             3.73 |              -1.86 | 8.0%                     |                 1.87 |              -0.47 | 34.2%                    |                           -2,046 |
+| equivalent, from 2026-03-30, older Polymarket markets never charged |      39143 |      91 |           1.87 |       1.24 |          0.56 |         0.061 |       1.36 |             3.25 |              -1.38 | 11.5%                    |                 1.87 |               0.03 | 44.3%                    |                               81 |
 | election 2024                                                       |       7699 |      93 |           1.96 |       1.01 |          0.1  |         0.06  |       1.46 |             2.66 |              -0.69 | 16.4%                    |                 1.96 |               0.77 | 70.7%                    |                            2,447 |
-| election 2026                                                       |      56767 |      63 |           2.07 |       1.5  |          0.96 |         0.06  |       1.46 |             4.01 |              -1.93 | 9.1%                     |                 2.07 |              -0.45 | 34.1%                    |                           -1,216 |
+| election 2026                                                       |      56767 |      63 |           2.07 |       1.44 |          0.96 |         0.06  |       1.46 |             3.95 |              -1.88 | 9.3%                     |                 2.07 |              -0.39 | 35.0%                    |                           -1,147 |
 
 Realized net P&L by whether the pair resolved consistently:
 
 | pairs                   |   episodes |   realized net (¢) |   total, 1 contract per episode ($) |
 |:------------------------|-----------:|-------------------:|------------------------------------:|
-| resolved consistently   |      85316 |              -0.19 |                                -160 |
+| resolved consistently   |      85316 |              -0.15 |                                -127 |
 | resolved inconsistently |        751 |              37.45 |                                 281 |
 
 ## Gap decomposition at episode entry (liquid pairs)
@@ -126,12 +126,12 @@ The quoted gap |mid_K − mid_P| at each episode's first minute splits into the 
 
 | group      |   episodes |   quoted gap (¢) |   spread crossing (¢) |   fees (¢) |   lock-up (¢) |   latency (5 s) (¢) |   resolution risk (¢) |   ramps (¢) |   unexplained (¢) | share with unexplained > 0   |
 |:-----------|-----------:|-----------------:|----------------------:|-----------:|--------------:|--------------------:|----------------------:|------------:|------------------:|:-----------------------------|
-| cpi        |       4959 |             3.93 |                  2.02 |       1.08 |          0.06 |               0.079 |                  1.46 |       0.022 |             -0.79 | 11.9%                        |
-| election   |      64466 |             3.91 |                  1.86 |       1.44 |          0.86 |               0.06  |                  1.46 |       0.022 |             -1.79 | 10.0%                        |
-| fed        |      17170 |             3.69 |                  2.02 |       1.36 |          0.36 |               0.07  |                  0.72 |       0.022 |             -0.87 | 17.6%                        |
+| cpi        |       4959 |             3.93 |                  2.02 |       1.12 |          0.06 |               0.079 |                  1.46 |       0.022 |             -0.83 | 11.8%                        |
+| election   |      64466 |             3.91 |                  1.86 |       1.39 |          0.86 |               0.06  |                  1.46 |       0.022 |             -1.73 | 10.2%                        |
+| fed        |      17170 |             3.69 |                  2.02 |       1.35 |          0.36 |               0.07  |                  0.72 |       0.022 |             -0.87 | 17.8%                        |
 | shutdown   |       3124 |             3.6  |                  1.67 |       1.32 |          0.29 |               0.058 |                  1.46 |       0.022 |             -1.23 | 9.0%                         |
-| all liquid |      89719 |             3.86 |                  1.89 |       1.4  |          0.7  |               0.063 |                  1.32 |       0.022 |             -1.54 | 11.5%                        |
-| persistent |      38907 |             4.22 |                  1.78 |       1.38 |          0.84 |               0.062 |                  1.37 |       0.022 |             -1.24 | 17.3%                        |
+| all liquid |      89719 |             3.86 |                  1.89 |       1.37 |          0.7  |               0.063 |                  1.32 |       0.022 |             -1.5  | 11.7%                        |
+| persistent |      38907 |             4.22 |                  1.78 |       1.35 |          0.84 |               0.062 |                  1.37 |       0.022 |             -1.21 | 17.6%                        |
 
 ## Break-even gap
 
@@ -141,16 +141,16 @@ The executable gap at which the expected net edge is zero: fees + lock-up + ramp
 |:-----------|:---------------------|-----------:|------------------------:|----------------------:|
 | cpi        | <1d                  |        298 |                    2.84 |                  1.41 |
 | cpi        | 1–7d                 |        930 |                    2.28 |                  1.36 |
-| cpi        | 7–30d                |       3232 |                    2.54 |                  1.25 |
+| cpi        | 7–30d                |       3232 |                    2.58 |                  1.25 |
 | cpi        | >30d                 |        499 |                    3.02 |                  1.5  |
 | election   | <1d                  |       1105 |                    2.85 |                  1.2  |
 | election   | 1–7d                 |       1280 |                    3.02 |                  1.01 |
 | election   | 7–30d                |       2605 |                    3.04 |                  1.05 |
-| election   | >30d                 |      59476 |                    4.15 |                  1.5  |
+| election   | >30d                 |      59476 |                    4.09 |                  1.5  |
 | fed        | <1d                  |        164 |                    2.56 |                  1.2  |
 | fed        | 1–7d                 |        767 |                    1.77 |                  1.1  |
 | fed        | 7–30d                |       3928 |                    1.93 |                  1.1  |
-| fed        | >30d                 |      12311 |                    2.75 |                  1.45 |
+| fed        | >30d                 |      12311 |                    2.72 |                  1.45 |
 | shutdown   | <1d                  |         58 |                    2.12 |                  1.3  |
 | shutdown   | 1–7d                 |        910 |                    2.98 |                  1.05 |
 | shutdown   | 7–30d                |        811 |                    3.03 |                  1.1  |
@@ -162,17 +162,17 @@ Each row changes one assumption from the base case and recomputes every episode.
 
 | case                                    |   mean break-even (¢) |   share expected net > 0 |   mean expected net (¢) |   mean realized net (¢) |   realized net, depth-capped ($) |
 |:----------------------------------------|----------------------:|-------------------------:|------------------------:|------------------------:|---------------------------------:|
-| base case                               |                  3.51 |                     11.5 |                   -1.54 |                    0.14 |                             2301 |
-| no latency                              |                  3.45 |                     12.4 |                   -1.47 |                    0.2  |                             2978 |
-| 2 s latency                             |                  3.49 |                     11.7 |                   -1.52 |                    0.16 |                             2476 |
-| 10 s latency                            |                  3.53 |                     11.2 |                   -1.56 |                    0.12 |                             2031 |
+| base case                               |                  3.47 |                     11.7 |                   -1.5  |                    0.18 |                             2372 |
+| no latency                              |                  3.41 |                     12.6 |                   -1.44 |                    0.24 |                             3048 |
+| 2 s latency                             |                  3.46 |                     11.9 |                   -1.48 |                    0.2  |                             2547 |
+| 10 s latency                            |                  3.5  |                     11.4 |                   -1.53 |                    0.15 |                             2102 |
 | Polymarket legacy markets never charged |                  3.26 |                     13.2 |                   -1.29 |                    0.4  |                             4519 |
-| Kalshi leg as maker (maker-fee series)  |                  3.35 |                     14.7 |                   -1.38 |                    0.29 |                             4401 |
-| 10-contract orders                      |                  3.55 |                     10.9 |                   -1.58 |                    0.09 |                              417 |
-| 1,000-contract orders                   |                  3.5  |                     11.6 |                   -1.53 |                    0.15 |                            -1061 |
-| Polymarket at the midpoint (no spread)  |                  3.51 |                     24   |                   -0.69 |                    0.99 |                             8012 |
-| Polymarket spread ×2                    |                  3.51 |                      6.7 |                   -2.38 |                   -0.71 |                            -3409 |
-| no risk haircut                         |                  2.19 |                     39.5 |                   -0.22 |                    0.14 |                             2301 |
-| risk haircut ×2                         |                  4.83 |                      4.4 |                   -2.86 |                    0.14 |                             2301 |
-| risk-free rate +2 pp                    |                  4.27 |                      7.1 |                   -2.3  |                   -0.6  |                             -360 |
-| no lock-up cost                         |                  2.81 |                     19.6 |                   -0.84 |                    0.8  |                             3799 |
+| Kalshi leg as maker (maker-fee series)  |                  3.31 |                     14.8 |                   -1.34 |                    0.32 |                             4472 |
+| 10-contract orders                      |                  3.52 |                     11.1 |                   -1.55 |                    0.13 |                              432 |
+| 1,000-contract orders                   |                  3.47 |                     11.7 |                   -1.5  |                    0.18 |                             -768 |
+| Polymarket at the midpoint (no spread)  |                  3.47 |                     24.4 |                   -0.66 |                    1.03 |                             8082 |
+| Polymarket spread ×2                    |                  3.47 |                      6.8 |                   -2.34 |                   -0.67 |                            -3337 |
+| no risk haircut                         |                  2.15 |                     40.1 |                   -0.18 |                    0.18 |                             2372 |
+| risk haircut ×2                         |                  4.79 |                      4.5 |                   -2.82 |                    0.18 |                             2372 |
+| risk-free rate +2 pp                    |                  4.24 |                      7.2 |                   -2.27 |                   -0.57 |                             -288 |
+| no lock-up cost                         |                  2.77 |                     20   |                   -0.8  |                    0.83 |                             3869 |

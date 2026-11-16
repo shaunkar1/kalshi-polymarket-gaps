@@ -45,7 +45,10 @@ The brief's formula (`0.07·C·P·(1−P)`, rounded up to the cent) holds for ev
   * 2024 election and 2025 shutdown markets: `feesEnabled=false`.
   * 2028 presidential markets (created 2025-07): `zero_fees`, rate 0. One sibling market created the same day shows `politics_fees` 0.04, so check per market.
   * Among the newest open markets, many in fee categories are `zero_fees` (all 1,112 weather markets sampled, about 500 of 700 economy-tag markets). This matches the docs' "fee holiday" language.
-  * About 550 of 2,000 sampled pre-2026-03-30 markets now carry non-zero schedules: `crypto_fees_v2` 0.07, `sports_fees_v2` 0.03, `general_fees` 0.05 and `politics_fees` 0.04. That contradicts the March–April docs line "pre-existing markets are unaffected". **The date fees were switched on for legacy markets is UNVERIFIED.**
+  * About 550 of 2,000 sampled pre-2026-03-30 markets now carry non-zero schedules: `crypto_fees_v2` 0.07, `sports_fees_v2` 0.03, `general_fees` 0.05 and `politics_fees` 0.04. That contradicts the March–April docs line "pre-existing markets are unaffected". **Dated on 2026-11-16 from on-chain fills** (`scripts/fee_dates.py`, `data/pm_fee_dates.csv`):
+    * All 142 older politics and economics markets in our pairs that could be bracketed started paying fees at the CLOB V2 cutover on 2026-04-28 (about 11:00Z). The method reads the fee field of the exchange's `OrderFilled` event on representative fills and binary-searches.
+    * 15 `sports_fees_v2` markets created on 2026-03-11 paid fees from their first fill.
+    * VERIFIED-primary (Polygon receipts).
 
 **Period table**
 
@@ -228,7 +231,7 @@ early unwind = add exit taker fees on both venues (same formulas at exit prices)
 
 1. Kalshi rounding before 2026: per fill or per order? Exact cut-over date to the 6-dp/accumulator scheme (sometime from 2026-03-09)?
 2. Kalshi fee history before 2023-03-17, and before 2025-10-04 in the series fee-change API. Exact start date of maker fees (between 2025-01-23 and 2025-05-13). Does `fee_multiplier` scale the maker fee?
-3. Polymarket: when were fees switched on for legacy (pre-2026-03-30) markets that now show non-zero `feeSchedule`? Gamma shows only the *current* config, so historical fee status per market and date must be bracketed (run both 0 and current rate).
+3. ~~Polymarket: when were fees switched on for legacy (pre-2026-03-30) markets?~~ Resolved 2026-11-16 from on-chain fills: at the CLOB V2 cutover, 2026-04-28 (see §2).
 4. Polymarket crypto 0.072 → 0.07 effective date. Combos 0.05 start date. Do "fee holidays" (`zero_fees`) start and end mid-life on a market?
 5. Polymarket general formula for `exponent ≠ 1` under F_PM2: no such market was observed.
 6. Polymarket holding-reward start date and history (secondary only). Does the platform auto-redeem resolved positions? Typical UMA proposer delay after the event?

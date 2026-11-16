@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from kpgap.netpnl import Scenario, costs, divergence_rates, kalshi_fee, leg_prices, pm_fee
+from kpgap.netpnl import PM_V2_START, Scenario, costs, divergence_rates, kalshi_fee, leg_prices, pm_fee, pm_fee_start
 
 
 def test_fees_match_worked_example():
@@ -47,3 +47,13 @@ def test_divergence_rates_are_monotone():
     r = divergence_rates(stats)
     assert r[0] <= r[1] <= r[2]
     assert r[1] == r[2]  # pooled: 3/50 then 1/50 violates monotonicity
+
+
+def test_pm_fee_start_uses_observed_switch_on_for_older_markets():
+    old = pd.Series({"fees_enabled": True, "fee_rate": 0.04, "created_at": "2025-10-09T23:13:58Z"})
+    new = pd.Series({"fees_enabled": True, "fee_rate": 0.05, "created_at": "2026-05-01T00:00:00Z"})
+    cutover = pd.Timestamp("2026-04-28 11:00", tz="UTC")
+    assert pm_fee_start(old, legacy_fees=True, observed=cutover) == (0.04, cutover)
+    assert pm_fee_start(old, legacy_fees=True) == (0.04, PM_V2_START)  # no observation: Fee Structure V2 date
+    assert pm_fee_start(old, legacy_fees=False, observed=cutover) == (0.0, None)
+    assert pm_fee_start(new, legacy_fees=True, observed=cutover) == (0.05, pd.Timestamp("2026-05-01", tz="UTC"))
