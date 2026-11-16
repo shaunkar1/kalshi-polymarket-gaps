@@ -89,7 +89,8 @@ ORDERBOOKS = pa.schema(
     [
         ("venue", pa.string()),
         ("market_id", pa.string()),
-        ("ts", TS),  # snapshot time (local clock)
+        ("ts", TS),  # snapshot time (local clock), shared by both venues in a cycle
+        ("fetched_at", TS),  # when this venue's response arrived; null before 2026-11-16
         ("side", pa.string()),  # bid | ask, for the YES contract
         ("level", pa.int16()),  # 0 = best
         ("price", pa.float64()),

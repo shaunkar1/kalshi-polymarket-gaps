@@ -64,3 +64,4 @@ The live recorder (`scripts/record_books.py`) writes these snapshots. Both venue
 
 - Kalshi publishes bids only. YES asks are derived from NO bids as `ask = 1 − no_bid`.
 - Polymarket books for the YES token are stored as-is.
+- `ts` is the cycle's start time, shared by both venues. Since 2026-11-16 the recorder fetches both venues at once and stores each venue's response time in `fetched_at`, typically within 0.1 s of each other. Earlier files have no `fetched_at`, because the venues were fetched one after the other, a few seconds apart.

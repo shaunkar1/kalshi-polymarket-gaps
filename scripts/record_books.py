@@ -17,6 +17,7 @@ import random
 import signal
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -68,6 +69,7 @@ def main() -> None:
     for client in (k.http, pm.clob):  # fail fast so one hung request can't stall the snapshot loop
         client.timeout, client.max_retries = 15.0, 3
     buffer: dict[str, list[dict]] = {"kalshi": [], "polymarket": []}
+    pool = ThreadPoolExecutor(max_workers=2)
 
     def stop(*_):
         flush(buffer)
@@ -86,12 +88,14 @@ def main() -> None:
             loaded_at = started
             log(f"targets: {len(kalshi_tickers)} kalshi, {len(pm_tokens)} polymarket")
         ts = datetime.now(timezone.utc)
-        for venue, fetch in (
-            ("kalshi", lambda: books.kalshi_rows(k, kalshi_tickers, ts, args.depth)),
-            ("polymarket", lambda: books.polymarket_rows(pm, pm_tokens, ts, args.depth)),
-        ):
+        # Fetch both venues at once, so a pair's two books are as close in time as the APIs allow.
+        futures = {
+            "kalshi": pool.submit(books.kalshi_rows, k, kalshi_tickers, ts, args.depth),
+            "polymarket": pool.submit(books.polymarket_rows, pm, pm_tokens, ts, args.depth),
+        }
+        for venue, future in futures.items():
             try:
-                buffer[venue] += fetch()
+                buffer[venue] += future.result()
             except Exception as err:  # keep recording the other venue / next cycle
                 log(f"{venue} snapshot failed: {type(err).__name__}: {str(err)[:200]}")
         cycle += 1
