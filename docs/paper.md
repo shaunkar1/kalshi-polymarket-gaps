@@ -364,7 +364,7 @@ The [regulatory timeline](regulatory_timeline.md) lists 55 dated events from 202
 - **Sub-minute dynamics are modelled, not observed.** Trades are sparse in thin markets, which biases short-lag price moves down and the latency cost with them. The cost is small either way.
 - **The risk haircut is estimated from seven events.** It is pooled to be monotone and assumes the divergence goes against the trade. That assumption was conservative in this sample, where the gap trade won on the only two liquid inconsistent pairs.
 - **Depth is a proxy.** "10% of traded volume" is a rule of thumb. The 3 largest Polymarket markets are truncated at 300k fills, which understates their depth.
-- **Matching is rule-based with hand review.** The planned 10% hand audit of pairs was not completed before this deadline. 23 pairs never overlapped in time.
+- **Matching is rule-based with hand review.** A hand audit of a stratified random 10% of pairs (64 of 636) found no matching errors, which puts the error rate below 4.6% at 95% confidence ([pair_audit.md](pair_audit.md)). One earlier error, outside the sample, was fixed before the analysis. 23 pairs never overlapped in time.
 - **Some costs are outside the model:** legal access, KYC, tax treatment, and the operational risk shown by Polymarket's duplicate FOMC event, which the rubric scored 0.
 
 ## 10. Conclusion
@@ -387,6 +387,7 @@ Gaps shrink as the venues mature and as scheduled events approach, consistent wi
 - [cost_model.md](cost_model.md): the full cost specification with sources.
 - [hypotheses.md](hypotheses.md): pre-registration.
 - [resolution_rubric.md](resolution_rubric.md) and [case_studies.md](case_studies.md): rubric, dispute catalogue and six divergence case studies.
+- [pair_audit.md](pair_audit.md): the 10% hand audit of matched pairs.
 - [regulatory_timeline.md](regulatory_timeline.md): the timeline.
 - [results/final_tables.md](results/final_tables.md): every table in this paper, with additional rows.
 - [results/election_night.md](results/election_night.md): the 2026 midterms on recorded order books.

@@ -1,0 +1,65 @@
+pair_id,category,label,verdict,notes,reviewed_on
+KXCPI-25DEC-T0.1~0x26ebfec9,cpi,subset,correct,,2026-11-16
+KXCPI-25JAN-T0.1~0xe9729246,cpi,subset,correct,,2026-11-16
+KXCPI-25JUL-T0.3~0xafbd236a,cpi,subset,correct,,2026-11-16
+KXCPI-25JUN-T0.0~0x2d2170d5,cpi,equivalent,correct,,2026-11-16
+KXCPI-25MAR-T0.1~0x7db7841b,cpi,equivalent,correct,,2026-11-16
+KXCPI-25MAY-T0.0~0x0949a4f5,cpi,subset,correct,,2026-11-16
+KXCPI-25SEP-T0.1~0x93e575af,cpi,equivalent,correct,,2026-11-16
+KXCPI-26APR-T0.6~0xfe6a33f9,cpi,subset,correct,,2026-11-16
+KXCPI-26APR-T0.8~0x198a6123,cpi,subset,correct,,2026-11-16
+KXCPI-26FEB-T0.1~0xa3e39811,cpi,subset,correct,,2026-11-16
+KXCPI-26FEB-T0.2~0xc1691f09,cpi,subset,correct,,2026-11-16
+KXCPI-26JUN-T0.1~0xb61d7dc9,cpi,equivalent,correct,,2026-11-16
+KXCPI-26MAY-T0.5~0x5df2b1ee,cpi,subset,correct,,2026-11-16
+KXCPI-26OCT-T0.1~0x38af4746,cpi,equivalent,correct,,2026-11-16
+KXCPI-26SEP-T0.0~0x5a5db758,cpi,subset,correct,"Settled Kalshi YES / Polymarket NO, consistent with Kalshi 'above 0.0%' (>=0.1) nesting Polymarket's exact 0.1% (print was >=0.2).",2026-11-16
+KXCPI-26SEP-T0.6~0x4cf75763,cpi,subset,correct,,2026-11-16
+KXCPIYOY-25APR-T2.3~0x53f8d98d,cpi,subset,correct,,2026-11-16
+KXCPIYOY-25JAN-T2.8~0x81480ffe,cpi,equivalent,correct,,2026-11-16
+KXCPIYOY-25MAR-T2.5~0xb45dad8b,cpi,subset,correct,,2026-11-16
+KXCPIYOY-26JAN-T2.1~0x84ba652d,cpi,subset,correct,,2026-11-16
+KXCPIYOY-26MAR-T2.1~0x2091f233,cpi,subset,correct,"Settled Kalshi YES / Polymarket NO, consistent with Kalshi 'above 2.1%' (>=2.2) nesting Polymarket's exact 2.2% (print was >=2.3).",2026-11-16
+KXCPIYOY-26MAR-T2.6~0x323da2ff,cpi,equivalent,correct,,2026-11-16
+KXCPIYOY-26MAR-T3.2~0xb7bdc909,cpi,subset,correct,,2026-11-16
+GOVPARTYCT-26-D~0x86ffa053,election,equivalent,correct,,2026-11-16
+GOVPARTYCT-26-R~0xb8fffc8e,election,equivalent,correct,,2026-11-16
+GOVPARTYHI-26-D~0x72cae644,election,equivalent,correct,,2026-11-16
+GOVPARTYID-26-D~0x81cde924,election,equivalent,correct,,2026-11-16
+GOVPARTYIL-26-D~0xce462d7d,election,equivalent,correct,,2026-11-16
+GOVPARTYMA-26-R~0xcace1894,election,equivalent,correct,,2026-11-16
+GOVPARTYMD-26-R~0x97d482b6,election,equivalent,correct,,2026-11-16
+GOVPARTYMT-24-D~0x4a37a0dc,election,equivalent,correct,,2026-11-16
+GOVPARTYTX-26-D~0x12b72703,election,equivalent,correct,,2026-11-16
+KXSENATEOK-26-R~0xc1e1d5a2,election,equivalent,correct,"The match is right, but results conflict (Kalshi 0.0, Polymarket 1.0) because Kalshi settled this zero-volume duplicate listing No on 2025-12-22, before the election. That isn't possible under its 'sworn in ... term beginning in 2027' rule, so it reflects a retired listing, not a matching error or a real resolution divergence.",2026-11-16
+PRESPARTYAZ-24-R~0x4d848bab,election,equivalent,correct,,2026-11-16
+PRESPARTYCO-24-D~0x846be8b2,election,equivalent,correct,,2026-11-16
+PRESPARTYCT-24-R~0x0fb3071d,election,equivalent,correct,,2026-11-16
+PRESPARTYDE-24-R~0x05a16ffc,election,equivalent,correct,,2026-11-16
+PRESPARTYHI-24-R~0xf7fb94eb,election,equivalent,correct,,2026-11-16
+PRESPARTYIA-24-R~0xf15c3b14,election,equivalent,correct,,2026-11-16
+PRESPARTYKS-24-D~0x4dd3a110,election,equivalent,correct,,2026-11-16
+PRESPARTYKY-24-R~0x046d3459,election,equivalent,correct,,2026-11-16
+PRESPARTYMI-24-D~0x1092f6af,election,equivalent,correct,,2026-11-16
+PRESPARTYNJ-24-D~0xfa5a7ff6,election,equivalent,correct,,2026-11-16
+PRESPARTYOK-24-D~0x133c44a9,election,equivalent,correct,,2026-11-16
+PRESPARTYOR-24-D~0x2dcaf14b,election,equivalent,correct,,2026-11-16
+PRESPARTYRI-24-D~0x8fcd5146,election,equivalent,correct,,2026-11-16
+PRESPARTYTX-24-R~0x883f6ac0,election,equivalent,correct,,2026-11-16
+PRESPARTYUT-24-D~0x21bf01cb,election,equivalent,correct,,2026-11-16
+PRESPARTYVA-24-D~0x2758b209,election,equivalent,correct,,2026-11-16
+PRESPARTYWI-24-D~0x34b5567e,election,equivalent,correct,,2026-11-16
+SENATESC-26-D~0x4de72138,election,equivalent,correct,,2026-11-16
+SENATETX-26-R~0x94521176,election,equivalent,correct,,2026-11-16
+FEDDECISION-24JUL-C25~0x813e44dd,fed,equivalent,correct,,2026-11-16
+FEDDECISION-24NOV-C25~0x3d315581,fed,equivalent,correct,"Same Nov 2024 meeting and exact 25bp cut on both. The rationale's 'cancelled meeting = no change on both' is loose for this 2024 Kalshi series, which says all strikes resolve No, but the C25 strike is No either way.",2026-11-16
+FEDDECISION-24NOV-H0~0x2a3a29b5,fed,equivalent,correct,"Event and mapping match, but the rationale's claim that a cancelled meeting resolves to no change on both is wrong here: Kalshi's 8/5/24 clarification says a cancelled meeting resolves all strikes No, while Polymarket resolves to the No-change bracket if no statement by Dec 18, 2024 (edge-case divergence only).",2026-11-16
+FEDDECISION-24SEP-H25~0x0a533c93,fed,subset,correct,,2026-11-16
+KXFEDDECISION-24DEC-C26~0x004e19d4,fed,subset,correct,,2026-11-16
+KXFEDDECISION-25DEC-C26~0x6903b766,fed,equivalent,correct,,2026-11-16
+KXFEDDECISION-25JUL-H25~0x362c61cf,fed,subset,correct,,2026-11-16
+KXFEDDECISION-26JAN-H0~0xe93c89c4,fed,equivalent,correct,,2026-11-16
+KXFEDDECISION-26JUL-C26~0x3d675f1c,fed,equivalent,correct,"Kalshi rules text reads 'Cut of   25bps' with the '>' dropped, but the title, outcome ('Cut >25bps') and C26 ticker confirm it matches Polymarket's rounded-up '50+ bps decrease'.",2026-11-16
+KXFEDDECISION-26JUN-H25~0xa7cb4135,fed,equivalent,correct,,2026-11-16
+KXFEDDECISION-26SEP-H0~0xa3b36b2d,fed,equivalent,correct,,2026-11-16
+SHUTDOWNBY-24~0x87d67272,shutdown,mismatched,correct,"Opposite settlements (Kalshi NO, Polymarket YES) are a genuine wording divergence, not a match error: Kalshi requires a shutdown 'at any 10:00 AM ET' while Polymarket counts an unsigned funding bill 'even if no government shutdown is explicitly announced' (Aug 30-Dec 31 window), so neither nests and 'mismatched' is right.",2026-11-16
