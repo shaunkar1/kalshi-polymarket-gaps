@@ -24,13 +24,13 @@ OUT = ROOT / "slides" / "deck.html"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 BLOBS = {
     "8bd5fb02c130d8da200021bf4672a579": "fig1_gap_exceedance.png",
-    "2870082fa9a9ddd9d9b9807555c93179": "fig6_cost_layers.png",
-    "a763af609a1144bd715b9694c9a008e4": "fig7_gap_decomposition.png",
-    "d5abbd2beeebabb81d0b7ba0606de477": "fig10_sensitivity.png",
+    "6889a3447c7c667c62c8ff9aa4d5ed90": "fig6_cost_layers.png",
+    "6f25914cb1bb79c56f3507d26f4e6e46": "fig7_gap_decomposition.png",
+    "aa813e0412e51f2d39b09cbfab5ee85d": "fig10_sensitivity.png",
     "8329aac4158dcf8e074b2597fe73a9f7": "fig14_calendar.png",
     "854a2d51e032fe72aec47a767855b172": "fig12_lead_lag.png",
-    "a92394de27b5861822b76589bfc77508": "fig15_book_capacity.png",
-    "1d6cf7de6454eed0928fde77ee419670": "fig16_strategies.png",
+    "9a213fb60b5bc9c448a52a7c542f8bda": "fig15_book_capacity.png",
+    "c88c46b2cb83345fdcfcc73a92e14bc2": "fig16_strategies.png",
 }
 
 PAGE_CSS = """
