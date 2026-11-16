@@ -1,0 +1,9 @@
+lake/
+state/
+orderbooks/
+raw/
+results/episodes.csv
+results/pair_days.csv
+results/net_episodes.csv
+results/explore_books.csv
+release-download/

@@ -1,13 +1,13 @@
 # Data appendix
 
-Everything here is rebuilt by [`scripts/run_pipeline.sh`](../scripts/run_pipeline.sh) from public APIs. Counts are as of 2026-11-12. The raw tables live under `data/lake/` and `data/orderbooks/` and are not committed, because of their size. Hand-reviewed inputs (`data/pairs.csv`, `data/disputes.csv`, `data/pair_exclusions.csv`) and small result files are committed. Column definitions are in [schema.md](schema.md), and endpoint behavior is in [data_sources.md](data_sources.md).
+Everything here is rebuilt by [`scripts/run_pipeline.sh`](../scripts/run_pipeline.sh) from public APIs. Counts are as of 2026-11-12. The raw tables live under `data/lake/` and `data/orderbooks/` and are not committed, because of their size. A snapshot of them, with order books up to 2026-11-16, is attached to this repository's GitHub release `data-2026-11-16`, and `scripts/restore_data.sh` unpacks it. Hand-reviewed inputs (`data/pairs.csv`, `data/disputes.csv`, `data/pair_exclusions.csv`) and small result files are committed. Column definitions are in [schema.md](schema.md), and endpoint behavior is in [data_sources.md](data_sources.md).
 
 ## Datasets
 
 | dataset | source | coverage | size | used for |
 |---|---|---|---|---|
 | Market catalog (`markets.parquet`) | Kalshi Trade API v2 (live and `/historical/` tiers); Polymarket Gamma; `/v2/resolutions` for Polymarket settlement times | Fed, CPI, shutdown and US election markets (2024 and 2026 cycles) | 14,007 markets: 6,519 Kalshi, 7,488 Polymarket | pairing, outcomes, settlement times |
-| Matched pairs (`data/pairs.csv`) | `scripts/match.py` plus hand review; rubric in [resolution_rubric.md](resolution_rubric.md) | 636 pairs: 456 equivalent, 176 subset, 4 mismatched | 636 rows | everything |
+| Matched pairs (`data/pairs.csv`) | `scripts/match.py` plus hand review; rubric in [resolution_rubric.md](resolution_rubric.md); 10% audit in [pair_audit.md](pair_audit.md) | 636 pairs: 456 equivalent, 176 subset, 4 mismatched | 636 rows | everything |
 | 1-minute prices (`prices_1m`) | Kalshi 1-minute candlesticks (bid/ask/last); Polymarket CLOB `/prices-history` 1-minute midpoints in windows of 15 days or less | 2024-01 to 2026-11 | Kalshi 5,865 markets, 57.1M rows; Polymarket 3,524 markets, 727.9M rows | gaps, episodes |
 | Aligned pair grid (`aligned/`) | `kpgap.align`: as-of merge onto a 1-minute grid, 60-minute staleness cap, placeholder Polymarket mids removed | 613 pairs with prices on both venues | 55.7M pair-minutes (38,706 pair-days) | all gap statistics |
 | Trades (`trades`) | Kalshi `/markets/trades` (live and historical); Polymarket Data API v2 trades, plus CryptoHouse on-chain fills before 2026-01-05 | 586 Kalshi and 639 Polymarket markets (all paired markets except 3 Polymarket markets truncated at 300k fills) | Kalshi 4.76M fills; Polymarket 5.18M fills | spreads, latency scaling, depth proxy |

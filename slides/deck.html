@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Kalshi vs Polymarket: arbitrage or compensation?</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+section {
+  --ink: #1B2230;
+  --body: #475063;
+  --muted: #5F6878;
+  --bg: #FBFBF8;
+  --bg2: #F1EFE9;
+  --accent: #1F5FAF;
+  --navy: #14213D;
+  --cream: #F4F1EA;
+  --sky: #9CC2F2;
+  --rule: #D9D6CE;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
+  padding: 128px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+section.alt { background: var(--bg2); }
+section.dark { background: var(--navy); color: var(--cream); }
+
+.eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); }
+.dark .eyebrow { color: var(--sky); }
+.title { font-family: 'Source Serif 4', Georgia, serif; font-size: 56px; font-weight: 600; line-height: 1.12; color: var(--ink); }
+.dark .title { color: var(--cream); }
+.head { display: flex; flex-direction: column; gap: 14px; }
+.lead { font-size: 32px; line-height: 1.4; color: var(--body); }
+.dark .lead { color: #C9D3E3; }
+
+.row { display: flex; gap: 48px; align-items: flex-start; }
+.fig { width: 1060px; height: 604px; object-fit: contain; border-radius: 8px; }
+.side { flex: 1; display: flex; flex-direction: column; gap: 26px; padding-top: 12px; }
+.point { font-size: 28px; line-height: 1.35; color: var(--body); border-left: 4px solid var(--accent); padding-left: 20px; }
+.point b { color: var(--ink); }
+
+.cards { display: flex; gap: 32px; }
+.card { flex: 1; background: #FFFEFB; border-top: 6px solid var(--accent); border-radius: 6px; padding: 36px; display: flex; flex-direction: column; gap: 18px; }
+.alt .card { background: #FBFAF6; }
+.card-title { font-family: 'Source Serif 4', Georgia, serif; font-size: 36px; font-weight: 600; line-height: 1.15; color: var(--ink); }
+.card-text { font-size: 28px; line-height: 1.4; color: var(--body); }
+.card ul { font-size: 27px; line-height: 1.4; color: var(--body); padding-left: 32px; margin: 0; }
+
+.stats { display: flex; gap: 32px; }
+.stat { flex: 1; display: flex; flex-direction: column; gap: 12px; border-top: 2px solid var(--rule); padding-top: 24px; }
+.num { font-family: 'Source Serif 4', Georgia, serif; font-size: 88px; font-weight: 600; line-height: 1; color: var(--accent); }
+.dark .num { color: var(--sky); }
+.label { font-size: 26px; line-height: 1.35; color: var(--body); }
+
+.big { font-family: 'Source Serif 4', Georgia, serif; font-size: 104px; font-weight: 600; line-height: 1.08; color: var(--cream); }
+.big-accent { font-family: 'Source Serif 4', Georgia, serif; font-size: 104px; font-weight: 600; line-height: 1.08; color: var(--sky); }
+
+.tbl { font-size: 27px; color: var(--ink); width: 100%; }
+.note { font-size: 24px; line-height: 1.35; color: var(--muted); }
+.dark ul { font-size: 32px; line-height: 1.45; color: var(--cream); padding-left: 36px; margin: 0; }
+
+.cover-title { font-family: 'Source Serif 4', Georgia, serif; font-size: 112px; font-weight: 600; line-height: 1.04; color: var(--cream); }
+.cover-sub { font-size: 40px; line-height: 1.3; color: #C9D3E3; }
+.spacer { flex: 1; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+.stat, .card { animation: rise 500ms ease-out both; }
+.stat:nth-child(2), .card:nth-child(2) { animation-delay: 120ms; }
+.stat:nth-child(3), .card:nth-child(3) { animation-delay: 240ms; }
+.stat:nth-child(4) { animation-delay: 360ms; }
+
+
+html, body { margin: 0; background: #2a2f3a; }
+section { width: 1920px; height: 1080px; margin: 0 auto 24px; overflow: hidden; position: relative; }
+section aside { display: none; }
+.notes { width: 1920px; margin: -12px auto 48px; font: 22px/1.4 'IBM Plex Sans', Arial, sans-serif; color: #d7dbe3; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #D9D6CE; vertical-align: top; }
+@page { size: 1920px 1080px; margin: 0; }
+@media print {
+  html, body { background: none; }
+  section { margin: 0; page-break-after: always; }
+  .notes { display: none; }
+  .stat, .card { animation: none !important; }
+}
+</style>
+</head><body>
+<section id="cover" class="dark" data-transition="fade">
+<p class="eyebrow">Milestone 2 · Final results · 12 November 2026</p>
+<div class="spacer"></div>
+<h1 class="cover-title">Arbitrage or compensation?</h1>
+<p class="cover-sub">Price gaps between matched Kalshi and Polymarket contracts: Fed decisions, CPI, shutdowns and US elections, 2024–2026</p>
+<div class="spacer"></div>
+<p class="lead">Shaun Karani</p>
+<aside>Research question: when Kalshi and Polymarket price the same event differently, is the gap free money, or payment for the costs and risks a trader bears to collect it? Short answer: mostly the latter.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> Research question: when Kalshi and Polymarket price the same event differently, is the gap free money, or payment for the costs and risks a trader bears to collect it? Short answer: mostly the latter.</div>
+<section id="trade">
+<div class="head">
+<p class="eyebrow">The question</p>
+<h2 class="title">Buy YES where it’s cheap, NO where it’s dear</h2>
+</div>
+<div class="cards">
+<div class="card"><h3 class="card-title">Gross edge</h3><p class="card-text">$1 minus the YES price on one venue minus the NO price on the other. If the venues resolve the event the same way, exactly one leg pays $1.</p></div>
+<div class="card"><h3 class="card-title">What it costs</h3><p class="card-text">Two spreads, two fee schedules, and about $1 of capital per pair locked until both venues settle.</p></div>
+<div class="card"><h3 class="card-title">What can go wrong</h3><p class="card-text">The venues word the contract differently and resolve the same event differently, so both legs lose.</p></div>
+</div>
+<p class="lead">Are the gaps free money, or the price of those costs and risks?</p>
+<aside>Both legs are fully collateralized, and neither venue nets against the other. That is why lock-up matters.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> Both legs are fully collateralized, and neither venue nets against the other. That is why lock-up matters.</div>
+<section id="data" class="alt">
+<div class="head">
+<p class="eyebrow">Data</p>
+<h2 class="title">Four categories, two election cycles, three years</h2>
+</div>
+<div class="stats">
+<div class="stat"><p class="num">636</p><p class="label">matched pairs, each scored 0–3 for divergence risk before any gap was measured</p></div>
+<div class="stat"><p class="num">55.7M</p><p class="label">aligned pair-minutes from 1-minute prices on both venues</p></div>
+<div class="stat"><p class="num">9.9M</p><p class="label">trades, used for spreads, latency and depth</p></div>
+<div class="stat"><p class="num">71M</p><p class="label">order-book rows from a live recorder since 28 Oct 2026</p></div>
+</div>
+<p class="lead">Fed decisions, CPI, government shutdowns and US elections, 2024–2026. Main sample: 305 liquid pairs (≥ 25k Kalshi contracts and ≥ $100k Polymarket volume).</p>
+<aside>All public APIs: Kalshi Trade API, Polymarket Gamma, CLOB and Data API, plus on-chain fills. The recorder snapshots the top 10 levels about every 45 seconds and covered the 2026 midterms.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> All public APIs: Kalshi Trade API, Polymarket Gamma, CLOB and Data API, plus on-chain fills. The recorder snapshots the top 10 levels about every 45 seconds and covered the 2026 midterms.</div>
+<section id="gaps">
+<div class="head">
+<p class="eyebrow">Before costs</p>
+<h2 class="title">Gaps are frequent but small</h2>
+</div>
+<div class="row">
+<img class="fig" src="../docs/figures/fig1_gap_exceedance.png" alt="Share of minutes with a quoted gap above each threshold, by category, liquid equivalent pairs">
+<div class="side">
+<p class="point"><b>39%</b> of minutes have an executable gap of 1¢ or more</p>
+<p class="point"><b>15%</b> reach 3¢; <b>5%</b> reach 5¢</p>
+<p class="point">Median episode lasts <b>35 minutes</b></p>
+<p class="point">The largest gaps (59–98¢) are <b>seven pairs that resolved inconsistently</b></p>
+</div>
+</div>
+<aside>Executable gap: buy YES at the cheaper venue’s ask and sell it at the other venue’s bid. Fed and CPI pairs are the tightest; elections and shutdowns the widest.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> Executable gap: buy YES at the cheaper venue’s ask and sell it at the other venue’s bid. Fed and CPI pairs are the tightest; elections and shutdowns the widest.</div>
+<section id="engine" class="alt">
+<div class="head">
+<p class="eyebrow">Method</p>
+<h2 class="title">A net-P&amp;L engine charges every cost, by date</h2>
+</div>
+<table class="tbl">
+<tr><th style="width:22%">Cost</th><th style="width:78%">How it is charged</th></tr>
+<tr><td>Spread crossing</td><td>Kalshi bid/ask; Polymarket half-spread from 3.2M fills (0.5¢ median, matches the books)</td></tr>
+<tr><td>Kalshi fee</td><td>0.07 · C · P(1−P) rounded up per order; maker variant on Fed and CPI series</td></tr>
+<tr><td>Polymarket fee</td><td>rate · p(1−p) per market (4–5%) from 30 Mar 2026; zero before</td></tr>
+<tr><td>Lock-up</td><td>T-bill rate on each leg until that venue settles, net of Kalshi interest</td></tr>
+<tr><td>Latency</td><td>1-minute gap closure × trade-based move ratio: 0.22 (2 s), 0.30 (5 s), 0.41 (10 s)</td></tr>
+<tr><td>Resolution risk</td><td>P(inconsistent resolution): 0.7% at R = 0, 1.5% at R ≥ 1 (7 of 581 closed pairs)</td></tr>
+<tr><td>Depth</td><td>At most 10% of the smaller venue’s traded volume during the episode</td></tr>
+</table>
+<p class="note">Implements the pre-registered cost specification (docs/cost_model.md). Amounts are per contract pair for a 100-contract order.</p>
+<aside>The Polymarket spread estimate is the key inferred input: fills against the minute midpoint. On 648 market-days where the recorder also saw the book, the medians match at 0.5¢ and the rank correlation is 0.70.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> The Polymarket spread estimate is the key inferred input: fills against the minute midpoint. On 648 market-days where the recorder also saw the book, the medians match at 0.5¢ and the rank correlation is 0.70.</div>
+<section id="answer" class="dark" data-transition="fade">
+<p class="eyebrow">The answer</p>
+<div class="spacer"></div>
+<p class="big">A typical gap is 3.9¢.</p>
+<p class="big-accent">Capturing it costs 5.4¢.</p>
+<div class="spacer"></div>
+<p class="lead">Only 11.5% of 89,719 liquid episodes have a positive expected edge once spreads, fees, lock-up, latency and resolution risk are charged.</p>
+<aside>Mean quoted gap at an episode’s first minute, liquid pairs: 3.86¢. Costs: spreads 1.89, fees 1.40, lock-up 0.70, resolution risk 1.32, latency 0.06, ramps 0.02.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> Mean quoted gap at an episode’s first minute, liquid pairs: 3.86¢. Costs: spreads 1.89, fees 1.40, lock-up 0.70, resolution risk 1.32, latency 0.06, ramps 0.02.</div>
+<section id="decomp">
+<div class="head">
+<p class="eyebrow">Where the gap goes</p>
+<h2 class="title">Spreads and fees take most of it</h2>
+</div>
+<div class="row">
+<img class="fig" src="../docs/figures/fig7_gap_decomposition.png" alt="Stacked bars of costs per category against the mean quoted gap at episode entry">
+<div class="side">
+<p class="point">Crossing both spreads: <b>1.9¢</b></p>
+<p class="point">Fees: <b>1.4¢</b></p>
+<p class="point">Resolution risk: <b>1.3¢</b></p>
+<p class="point">Lock-up: <b>0.7¢</b>, most for elections</p>
+<p class="point">5-second latency: <b>0.06¢</b></p>
+</div>
+</div>
+<aside>Means per contract at episode entry, liquid pairs. In every category the stacked costs exceed the mean quoted gap (diamonds).</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> Means per contract at episode entry, liquid pairs. In every category the stacked costs exceed the mean quoted gap (diamonds).</div>
+<section id="layers" class="alt">
+<div class="head">
+<p class="eyebrow">Cost by cost</p>
+<h2 class="title">Each cost removes a slice of the profitable episodes</h2>
+</div>
+<div class="row">
+<img class="fig" src="../docs/figures/fig6_cost_layers.png" alt="Share of episodes with positive expected edge as fees, lock-up, latency and resolution risk are charged, by category">
+<div class="side">
+<p class="point">Fees alone remove <b>29–45%</b> of episodes</p>
+<p class="point">Lock-up hits long-dated elections hardest</p>
+<p class="point">Latency at 5 s barely matters</p>
+<p class="point">Pricing resolution risk leaves <b>9–18%</b></p>
+</div>
+</div>
+<aside>Every episode starts with a positive executable gap by construction. The Fed keeps the most profitable episodes (18%) because its pairs carry the lowest resolution-risk score.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> Every episode starts with a positive executable gap by construction. The Fed keeps the most profitable episodes (18%) because its pairs carry the lowest resolution-risk score.</div>
+<section id="h1">
+<div class="head">
+<p class="eyebrow">H1 · Gaps fall below costs</p>
+<h2 class="title">Inconclusive on the registered test; negative once risk is priced</h2>
+</div>
+<div class="stats">
+<div class="stat"><p class="num">46.3%</p><p class="label">of gap-minutes are below fees + lock-up (95% CI 42–51%; the test needed the lower bound above 50%)</p></div>
+<div class="stat"><p class="num">−0.19¢</p><p class="label">realized net per contract, equivalent pairs, each episode held to settlement</p></div>
+<div class="stat"><p class="num">−0.60¢</p><p class="label">realized net if the same trade is entered 15 minutes late</p></div>
+</div>
+<p class="lead">On trading costs alone, about half the gap-minutes would pay. The rest of the gap is roughly what the risk of inconsistent resolution is worth.</p>
+<aside>Pre-registered c excludes latency and resolution risk. Median g_exec/c is 1.06 (target below 1). Realized net at 0, 1, 5 and 15 minutes of delay: −0.19, −0.34, −0.50, −0.60 cents.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> Pre-registered c excludes latency and resolution risk. Median g_exec/c is 1.06 (target below 1). Realized net at 0, 1, 5 and 15 minutes of delay: −0.19, −0.34, −0.50, −0.60 cents.</div>
+<section id="realized" class="alt">
+<div class="head">
+<p class="eyebrow">Realized P&amp;L</p>
+<h2 class="title">A fraction of a cent, and a few thousand dollars</h2>
+</div>
+<table class="tbl">
+<tr><th style="width:46%">Episodes held to settlement</th><th style="width:20%">Net ¢ / contract</th><th style="width:14%">Won</th><th style="width:20%">Total, depth-capped</th></tr>
+<tr><td>All liquid pairs</td><td>+0.14</td><td>41%</td><td>$2,301</td></tr>
+<tr><td>Equivalent pairs, before 30 Mar 2026</td><td>+0.10</td><td>46%</td><td>$4,217</td></tr>
+<tr><td>Equivalent pairs, from 30 Mar 2026</td><td>−0.56</td><td>33%</td><td>−$2,137</td></tr>
+<tr><td>Same, if older Polymarket markets never paid fees</td><td>+0.03</td><td>44%</td><td>$80</td></tr>
+<tr><td>2024 elections</td><td>+0.77</td><td>71%</td><td>$2,447</td></tr>
+<tr><td>2026 elections</td><td>−0.45</td><td>34%</td><td>−$1,216</td></tr>
+</table>
+<p class="lead">Polymarket’s March 2026 fees turned a near-zero edge negative. Even filled at Polymarket’s midpoint, the total over two years is about $8,000.</p>
+<aside>Depth cap: the smaller of 100 contracts and 10% of the smaller venue’s traded volume during the episode. The all-pairs figure includes two mismatched shutdown pairs where the venues diverged and the trade happened to win about 37 cents per contract.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> Depth cap: the smaller of 100 contracts and 10% of the smaller venue’s traded volume during the episode. The all-pairs figure includes two mismatched shutdown pairs where the venues diverged and the trade happened to win about 37 cents per contract.</div>
+<section id="h2h3">
+<div class="head">
+<p class="eyebrow">H2 and H3</p>
+<h2 class="title">Gaps shrink over time; the risk score only partly explains them</h2>
+</div>
+<div class="cards">
+<div class="card">
+<h3 class="card-title">H2 · Not supported (pre-registered rule)</h3>
+<ul>
+<li>Pair-level Spearman ρ = 0.10 (p = 0.059)</li>
+<li>R ≥ 2 vs R = 0: 1.02× (needed 1.5×)</li>
+<li>Episode regression: +0.98¢ per rubric point (p &lt; 0.001)</li>
+<li>Within elections ρ = 0.61; within CPI ρ = 0.34</li>
+</ul>
+</div>
+<div class="card">
+<h3 class="card-title">H3 · Supported</h3>
+<ul>
+<li>Normalized gap falls 0.18 per month (p &lt; 0.001)</li>
+<li>Last day vs more than 30 days out: 1.77 smaller (p = 0.001)</li>
+<li>Fed, CPI and 2026 elections tighten into resolution</li>
+<li>Shutdowns and 2024 elections widened</li>
+</ul>
+</div>
+</div>
+<p class="note">Seven of 581 closed pairs resolved inconsistently, all shutdown or CPI pairs with specific wording or data problems.</p>
+<aside>H2 needed both a significant pair-level correlation and a significant episode regression, plus a 1.5x size effect. Only the regression clears. H3 needed a negative calendar slope and shrinking toward resolution; both hold in the pooled sample, with pair-clustered errors.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> H2 needed both a significant pair-level correlation and a significant episode regression, plus a 1.5x size effect. Only the regression clears. H3 needed a negative calendar slope and shrinking toward resolution; both hold in the pooled sample, with pair-clustered errors.</div>
+<section id="sensitivity" class="alt">
+<div class="head">
+<p class="eyebrow">Sensitivity</p>
+<h2 class="title">No single assumption makes most gaps profitable</h2>
+</div>
+<div class="row">
+<img class="fig" src="../docs/figures/fig10_sensitivity.png" alt="Share of episodes with positive expected edge under each alternative assumption, base case 11.5%">
+<div class="side">
+<p class="point">No risk haircut at all: <b>39.5%</b> clear costs, and the mean edge is still negative</p>
+<p class="point">Polymarket spread: <b>24%</b> at the midpoint, <b>6.7%</b> at twice the spread</p>
+<p class="point">Latency from 0 to 10 s: <b>11.2–12.4%</b></p>
+</div>
+</div>
+<aside>The two inputs that matter most are the resolution-risk haircut and the inferred Polymarket spread. The spread estimate matches the recorded books on the median, but before October 2026 it is inferred from fills.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> The two inputs that matter most are the resolution-risk haircut and the inferred Polymarket spread. The spread estimate matches the recorded books on the median, but before October 2026 it is inferred from fills.</div>
+<section id="calendar" class="alt">
+<div class="head">
+<p class="eyebrow">Exploratory · not pre-registered</p>
+<h2 class="title">Where and when the gaps were</h2>
+</div>
+<div class="row">
+<img class="fig" src="../docs/figures/fig14_calendar.png" alt="Weekly normalized gap by market family from 2024 to 2026, with four key dates marked">
+<div class="side">
+<p class="point">Largest: early Fed markets, shutdowns around both elections, 2025 governor races</p>
+<p class="point">2026 midterm gaps narrow as election day nears</p>
+<p class="point">No break at Polymarket’s fee change</p>
+<p class="point">Time of day barely matters: every hour is <b>2.30–2.47¢</b></p>
+</div>
+</div>
+<aside>Weekly normalized gap (×100) by market family, liquid pairs. The hour-of-week result: 2.36 cents in US trading hours, 2.40 overnight, 2.36 at weekends.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> Weekly normalized gap (×100) by market family, liquid pairs. The hour-of-week result: 2.36 cents in US trading hours, 2.40 overnight, 2.36 at weekends.</div>
+<section id="closers">
+<div class="head">
+<p class="eyebrow">Exploratory · not pre-registered</p>
+<h2 class="title">Who closes a gap depends on the market</h2>
+</div>
+<div class="row">
+<img class="fig" src="../docs/figures/fig12_lead_lag.png" alt="Left: cross-venue correlation of one-minute price changes by lag. Right: share of each closing move made by Kalshi and by Polymarket">
+<div class="side">
+<p class="point">Fed, CPI, 2024 elections: Kalshi does about <b>two-thirds</b> of the moving</p>
+<p class="point">2026 elections: Polymarket does <b>75%</b></p>
+<p class="point">A gap halves in about an hour; 2026 election gaps take <b>~6.7 hours</b></p>
+</div>
+</div>
+<aside>Closing move: a gap of at least 2 cents that closes to 0.5 cents or less within 30 minutes. One-minute cross-correlations are small (at most 0.10) and may partly reflect how each venue timestamps its minute data, so neither venue is a clear leader.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> Closing move: a gap of at least 2 cents that closes to 0.5 cents or less within 30 minutes. One-minute cross-correlations are small (at most 0.10) and may partly reflect how each venue timestamps its minute data, so neither venue is a clear leader.</div>
+<section id="capacity" class="alt">
+<div class="head">
+<p class="eyebrow">Recorded order books · Oct 28 – Nov 12, 2026</p>
+<h2 class="title">Profit disappears with size</h2>
+</div>
+<div class="row">
+<img class="fig" src="../docs/figures/fig15_book_capacity.png" alt="Left: share of pair-snapshots profitable after fees by trade size. Right: profit available after fees across all pairs over time">
+<div class="side">
+<p class="point">Profitable after fees at 1 contract: <b>21%</b> of election snapshots</p>
+<p class="point">At 1,000 contracts: <b>10%</b>; at 10,000: <b>2%</b></p>
+<p class="point">At most <b>$600–700</b> on the table, Oct 31 – Nov 2</p>
+<p class="point">Almost nothing after polls closed</p>
+</div>
+</div>
+<aside>1.07 million pair-snapshots, walking 10 levels of both books, after both venues’ taker fees. Lock-up and resolution risk are not charged, and the two books are fetched a few seconds apart, so these are upper bounds.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> 1.07 million pair-snapshots, walking 10 levels of both books, after both venues’ taker fees. Lock-up and resolution risk are not charged, and the two books are fetched a few seconds apart, so these are upper bounds.</div>
+<section id="bot">
+<div class="head">
+<p class="eyebrow">Would a bot have made money?</p>
+<h2 class="title">Filtering helps, but the totals stay small</h2>
+</div>
+<div class="row">
+<img class="fig" src="../docs/figures/fig16_strategies.png" alt="Cumulative realized net profit of three trading rules from 2024 to 2026">
+<div class="side">
+<p class="point">Every gap: <b>$2,301</b>, worst drawdown −$4,264</p>
+<p class="point">Only positive expected edge: <b>$3,651</b></p>
+<p class="point">With a $10k bankroll: <b>$1,934</b>, about 3% a year above T-bills</p>
+<p class="point">The filter is estimated in-sample, so this is an upper bound</p>
+</div>
+</div>
+<aside>Each episode trades the smaller of 100 contracts and 10% of the smaller venue’s volume during the episode, held to settlement, net of fees, spreads, 5-second latency and lock-up. The grey line’s jumps are the two shutdown pairs whose wording differed.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> Each episode trades the smaller of 100 contracts and 10% of the smaller venue’s volume during the episode, held to settlement, net of fees, spreads, 5-second latency and lock-up. The grey line’s jumps are the two shutdown pairs whose wording differed.</div>
+<section id="regulation">
+<div class="head">
+<p class="eyebrow">Regulation and market structure</p>
+<h2 class="title">One date changed the economics; none moved the gaps</h2>
+</div>
+<table class="tbl">
+<tr><th style="width:17%">When</th><th style="width:43%">What happened</th><th style="width:40%">Effect in our data</th></tr>
+<tr><td>Jan 2022</td><td>CFTC order; polymarket.com blocks US users</td><td>US capital stays on one side throughout</td></tr>
+<tr><td>Sep–Oct 2024</td><td>Court ruling lets Kalshi list election contracts</td><td>2024 election pairs overlap only from October</td></tr>
+<tr><td>30 Mar 2026</td><td>Polymarket taker fees, 4–5% × p(1−p)</td><td>Fees 1.1¢ → 1.8¢; realized edge +0.10¢ → −0.56¢</td></tr>
+<tr><td>Apr 2026</td><td>Polymarket US lists Fed and CPI; order-book cutover</td><td>No significant gap shift (p ≥ 0.14)</td></tr>
+</table>
+<p class="lead">The full timeline has 55 dated events, 2020 to October 2026. Most litigation and rulemaking concerns sports.</p>
+<aside>Gap-shift tests: pair fixed effects within 21 days of each date. Polymarket fees on 30 March: −0.25 (p = 0.54). Polymarket US listing Fed and CPI on 8 April, Fed and CPI pairs: +1.6 (p = 0.14). CLOB V2 cutover on 28 April: +0.29 (p = 0.54).</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> Gap-shift tests: pair fixed effects within 21 days of each date. Polymarket fees on 30 March: −0.25 (p = 0.54). Polymarket US listing Fed and CPI on 8 April, Fed and CPI pairs: +1.6 (p = 0.14). CLOB V2 cutover on 28 April: +0.29 (p = 0.54).</div>
+<section id="conclusion" class="dark">
+<div class="head">
+<p class="eyebrow">Conclusion</p>
+<h2 class="title">Mostly compensation, not arbitrage</h2>
+</div>
+<ul>
+<li>Gaps are common, but smaller than spreads + fees + lock-up + resolution risk</li>
+<li>Realized profit is close to zero, and it does not scale: about $2,300 over two years</li>
+<li>Gaps shrink as the venues mature and as scheduled events approach</li>
+<li>The biggest gaps are bets on contract wording, not mispricing</li>
+</ul>
+<div class="spacer"></div>
+<p class="note" style="color:#C9D3E3">Limits: Polymarket spreads are inferred from fills before Oct 2026; the risk haircut rests on 7 inconsistent resolutions; fee start dates for older Polymarket markets are unknown (both bounds reported).</p>
+<aside>Paper, data appendix, regulatory timeline and every table are in the repository; scripts/run_pipeline.sh rebuilds all results from the public APIs.</aside>
+</section>
+
+<div class="notes"><b>Notes:</b> Paper, data appendix, regulatory timeline and every table are in the repository; scripts/run_pipeline.sh rebuilds all results from the public APIs.</div>
+</body></html>

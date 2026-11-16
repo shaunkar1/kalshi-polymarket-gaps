@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rebuild every result from the raw APIs, in order. Each step is resumable and can be run alone.
 #
-#   scripts/run_pipeline.sh [vm-host]        # e.g. opc@132.145.142.193; omit to skip the VM steps
+#   scripts/run_pipeline.sh [vm-host]        # e.g. user@recorder-host; omit to skip the VM steps
 #
 # Long steps: the Kalshi price and trade pulls (hours; run them on the VM with remote_pull.sh) and
 # the Polymarket price pull (about 730M rows). Everything after step 4 runs in about 20 minutes.

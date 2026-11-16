@@ -1,6 +1,6 @@
 """Election night 2026: how matched Kalshi and Polymarket midterm markets priced each other.
 
-    scripts/sync_orderbooks.sh opc@132.145.142.193    # first, to copy the snapshots here
+    scripts/sync_orderbooks.sh user@recorder-host    # first, to copy the snapshots here
     uv run python scripts/election_night.py [--refresh-status]
 
 Reads data/orderbooks (top of book only) and each venue's current market status, cached in

@@ -1,0 +1,18 @@
+<section id="engine" class="alt">
+<div class="head">
+<p class="eyebrow">Method</p>
+<h2 class="title">A net-P&amp;L engine charges every cost, by date</h2>
+</div>
+<table class="tbl">
+<tr><th style="width:22%">Cost</th><th style="width:78%">How it is charged</th></tr>
+<tr><td>Spread crossing</td><td>Kalshi bid/ask; Polymarket half-spread from 3.2M fills (0.5¢ median, matches the books)</td></tr>
+<tr><td>Kalshi fee</td><td>0.07 · C · P(1−P) rounded up per order; maker variant on Fed and CPI series</td></tr>
+<tr><td>Polymarket fee</td><td>rate · p(1−p) per market (4–5%) from 30 Mar 2026; zero before</td></tr>
+<tr><td>Lock-up</td><td>T-bill rate on each leg until that venue settles, net of Kalshi interest</td></tr>
+<tr><td>Latency</td><td>1-minute gap closure × trade-based move ratio: 0.22 (2 s), 0.30 (5 s), 0.41 (10 s)</td></tr>
+<tr><td>Resolution risk</td><td>P(inconsistent resolution): 0.7% at R = 0, 1.5% at R ≥ 1 (7 of 581 closed pairs)</td></tr>
+<tr><td>Depth</td><td>At most 10% of the smaller venue’s traded volume during the episode</td></tr>
+</table>
+<p class="note">Implements the pre-registered cost specification (docs/cost_model.md). Amounts are per contract pair for a 100-contract order.</p>
+<aside>The Polymarket spread estimate is the key inferred input: fills against the minute midpoint. On 648 market-days where the recorder also saw the book, the medians match at 0.5¢ and the rank correlation is 0.70.</aside>
+</section>

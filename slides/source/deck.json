@@ -1,0 +1,72 @@
+{
+  "v": 5,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-12T20:16:00Z"
+  },
+  "lists": "css",
+  "format": {
+    "v": 1,
+    "shared": [
+      "project/deck.css"
+    ]
+  },
+  "title": "Kalshi vs Polymarket: arbitrage or compensation?",
+  "order": [
+    "cover",
+    "trade",
+    "data",
+    "gaps",
+    "engine",
+    "answer",
+    "decomp",
+    "layers",
+    "h1",
+    "realized",
+    "h2h3",
+    "sensitivity",
+    "calendar",
+    "closers",
+    "capacity",
+    "bot",
+    "regulation",
+    "conclusion"
+  ],
+  "sections": {
+    "s1": {
+      "description": "The question, the trade and the data.",
+      "start": "cover"
+    },
+    "s2": {
+      "description": "How the net-P&L engine charges every cost.",
+      "start": "engine"
+    },
+    "s3": {
+      "description": "Results: costs exceed most gaps, and the hypothesis tests.",
+      "start": "answer"
+    },
+    "s4": {
+      "description": "How sensitive the answer is to each assumption.",
+      "start": "sensitivity"
+    },
+    "s5": {
+      "description": "Exploratory analyses: when gaps appear, who closes them, how much could be traded, and a bot.",
+      "start": "calendar"
+    },
+    "s6": {
+      "description": "Regulation and the conclusion.",
+      "start": "regulation"
+    }
+  },
+  "faces": {
+    "source-serif-4": {
+      "family": "Source Serif 4",
+      "href": "https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400..700&display=swap"
+    },
+    "ibm-plex-sans": {
+      "family": "IBM Plex Sans",
+      "href": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap"
+    }
+  },
+  "designSystems": []
+}
