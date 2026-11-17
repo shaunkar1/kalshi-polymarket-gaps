@@ -39,7 +39,10 @@ uv run python scripts/hypothesis_preview.py
 
 # 6. Milestone 2: cost inputs, trade-level spreads and latency, the net-P&L engine, tests and figures.
 uv run python scripts/fetch_cost_inputs.py
+uv run python scripts/fee_dates.py        # on-chain fee start dates for older Polymarket markets (public Polygon RPCs)
 uv run python scripts/microstructure.py
 uv run python scripts/netpnl.py
 uv run python scripts/analysis.py
+uv run python scripts/explore.py          # paper Section 7
+uv run python scripts/pair_audit.py report
 uv run pytest -q

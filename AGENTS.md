@@ -11,7 +11,7 @@ Read [HANDOFF.md](HANDOFF.md) first. It covers the project's status, results and
 ```bash
 uv sync                      # Python >= 3.11, dependencies in pyproject.toml / uv.lock
 scripts/restore_data.sh      # data/lake, data/orderbooks, large result CSVs from the GitHub release (gh + zstd)
-uv run pytest -q             # must stay green (17 tests)
+uv run pytest -q             # must stay green (18 tests)
 ```
 
 Without the restored data, only the tests, the docs and the committed small CSVs work.
@@ -90,7 +90,10 @@ These were found empirically in October 2026 (full detail in `docs/data_sources.
 
 ## Open items
 
-These are listed in HANDOFF.md. The only unfinished presentation task is inserting Figures 11 and 13 into the Milestone 2 Doc once their Drive files are shared. Everything else there is an optional extension.
+HANDOFF.md lists them.
+- **Google Docs.** They still show the 12 November numbers; the repository has the 16 November revision. Eight figures there need a person to set Drive link sharing first.
+- **Further research.** The only remaining work is updating realized P&L as the open pairs settle.
+- **Fee dates.** `scripts/fee_dates.py` reads public Polygon RPCs. publicnode serves only recent blocks, so the script uses drpc and Tenderly for older receipts.
 
 ## Writing style for docs in this repo
 

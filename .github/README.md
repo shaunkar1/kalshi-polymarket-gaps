@@ -4,11 +4,11 @@ When Kalshi and Polymarket price the same event differently, can you buy on one,
 
 **Answer: mostly no.**
 - A typical gap is 3.9¢ per $1 contract. Capturing it costs about 5.4¢: spreads, fees, capital lock-up and the risk that the venues settle the event differently.
-- Only 11.5% of gap episodes have a positive expected edge.
-- Holding every liquid gap to settlement earned about $2,300 over two years.
+- Only 11.7% of gap episodes have a positive expected edge.
+- Holding every liquid gap to settlement earned about $2,400 over two years.
 
 **Start here**
-- [docs/paper.pdf](../docs/paper.pdf): the final paper (21 pages).
+- [docs/paper.pdf](../docs/paper.pdf): the final paper (22 pages).
 - [slides/deck.pdf](../slides/deck.pdf): the 18-slide presentation.
 - [HANDOFF.md](../HANDOFF.md): status, where everything is, and setup.
 - [AGENTS.md](../AGENTS.md): working rules for AI agents (and a good map for people too).
